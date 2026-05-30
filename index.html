@@ -1,0 +1,2678 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ABYSS RIFT — Action Roguelike</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Rajdhani:wght@400;500;600;700&family=Exo+2:wght@300;400;600;800&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --gold:#FFD700;--gold2:#FFA500;--dark:#060810;--dark2:#0a0e1a;
+  --red:#FF3355;--blue:#00BFFF;--purple:#9B59FF;--green:#00FF88;--orange:#FF8C00;--white:#E8EAF0;
+}
+body{background:var(--dark);color:var(--white);font-family:'Exo 2',sans-serif;overflow:hidden;height:100vh;width:100vw;user-select:none;}
+
+/* ── LOADING ── */
+#loading{position:fixed;inset:0;background:var(--dark);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;transition:opacity .5s;}
+.logo-title{font-family:'Cinzel Decorative',cursive;font-size:clamp(28px,5vw,64px);color:var(--gold);text-shadow:0 0 40px rgba(255,200,0,.6);letter-spacing:6px;animation:pulseGold 2s ease-in-out infinite;}
+.logo-sub{font-family:'Rajdhani';font-size:clamp(12px,2vw,18px);color:rgba(255,200,0,.5);letter-spacing:14px;margin-top:8px;}
+.loading-bar-wrap{width:300px;height:4px;background:rgba(255,255,255,.1);border-radius:2px;margin-top:40px;overflow:hidden;}
+.loading-bar{height:100%;background:linear-gradient(90deg,var(--gold),var(--orange));width:0;animation:loadFill 2s ease forwards;}
+.loading-tip{font-size:13px;color:rgba(255,255,255,.4);margin-top:16px;font-family:'Rajdhani';letter-spacing:2px;}
+
+/* ── MAIN MENU ── */
+#mainMenu{position:fixed;inset:0;background:var(--dark);display:none;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;}
+.menu-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 100%,rgba(155,89,255,.15) 0%,transparent 60%),radial-gradient(ellipse at 50% 0%,rgba(255,180,0,.08) 0%,transparent 50%);pointer-events:none;}
+#starsCanvas{position:absolute;inset:0;pointer-events:none;}
+.menu-title{font-family:'Cinzel Decorative';font-size:clamp(32px,5vw,72px);color:var(--gold);text-shadow:0 0 60px rgba(255,200,0,.5);letter-spacing:4px;position:relative;z-index:1;text-align:center;}
+.menu-subtitle{font-family:'Rajdhani';font-size:16px;letter-spacing:8px;color:rgba(255,200,0,.5);margin-top:4px;position:relative;z-index:1;}
+.menu-buttons{display:flex;flex-direction:column;gap:12px;margin-top:40px;position:relative;z-index:1;align-items:center;}
+.menu-btn{font-family:'Rajdhani';font-size:18px;font-weight:700;letter-spacing:4px;padding:14px 60px;border:1px solid rgba(255,200,0,.4);background:rgba(255,200,0,.05);color:var(--gold);cursor:pointer;transition:all .3s;clip-path:polygon(12px 0%,100% 0%,calc(100% - 12px) 100%,0% 100%);text-transform:uppercase;}
+.menu-btn:hover{background:rgba(255,200,0,.15);border-color:var(--gold);text-shadow:0 0 20px var(--gold);}
+.menu-btn.primary{background:rgba(255,200,0,.12);border-color:rgba(255,200,0,.7);}
+.player-count{display:flex;gap:8px;margin-top:8px;position:relative;z-index:1;}
+.pcount-btn{padding:8px 20px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.05);color:rgba(255,255,255,.6);cursor:pointer;font-family:'Rajdhani';font-size:15px;font-weight:600;letter-spacing:2px;transition:all .2s;}
+.pcount-btn.active{border-color:var(--gold);color:var(--gold);background:rgba(255,200,0,.1);}
+.pcount-label{font-family:'Rajdhani';font-size:13px;color:rgba(255,255,255,.3);letter-spacing:3px;margin-top:8px;position:relative;z-index:1;}
+
+/* ── CHAR SELECT ── */
+#charSelect{position:fixed;inset:0;background:var(--dark);display:none;flex-direction:column;overflow:hidden;}
+.cs-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(20,15,40,.8) 0%,var(--dark) 70%);pointer-events:none;}
+.cs-header{text-align:center;padding:20px;position:relative;z-index:1;}
+.cs-header h2{font-family:'Cinzel Decorative';font-size:clamp(18px,3vw,32px);color:var(--gold);letter-spacing:4px;}
+.cs-header p{font-family:'Rajdhani';font-size:13px;color:rgba(255,255,255,.4);letter-spacing:4px;margin-top:4px;}
+.cs-slots{display:flex;gap:0;flex:1;position:relative;z-index:1;padding:0 16px 16px;max-width:1200px;margin:0 auto;width:100%;}
+.cs-slot{flex:1;display:flex;flex-direction:column;border:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.3);transition:all .3s;cursor:pointer;position:relative;overflow:hidden;}
+.cs-slot:hover,.cs-slot.selected{border-color:rgba(255,200,0,.5);}
+.cs-slot.selected{background:rgba(255,200,0,.05);}
+.cs-slot.empty{cursor:default;opacity:.4;}
+.slot-header{padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.05);display:flex;justify-content:space-between;align-items:center;}
+.slot-num{font-family:'Cinzel Decorative';font-size:11px;color:rgba(255,255,255,.3);letter-spacing:2px;}
+.slot-status{font-family:'Rajdhani';font-size:11px;letter-spacing:2px;}
+.slot-status.ai{color:rgba(255,200,0,.5);}
+.slot-status.human{color:rgba(0,255,136,.6);}
+.char-display{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:10px;}
+.char-icon{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;position:relative;}
+.char-icon::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:1px solid currentColor;opacity:.3;animation:spinBorder 8s linear infinite;}
+.char-name{font-family:'Cinzel Decorative';font-size:clamp(10px,1.5vw,15px);color:var(--gold);letter-spacing:2px;}
+.char-class{font-family:'Rajdhani';font-size:11px;color:rgba(255,255,255,.4);letter-spacing:3px;}
+.char-stats{width:100%;padding:0 10px;}
+.stat-row{display:flex;align-items:center;gap:8px;margin:3px 0;}
+.stat-label{font-family:'Rajdhani';font-size:10px;color:rgba(255,255,255,.4);width:45px;letter-spacing:1px;}
+.stat-bar-bg{flex:1;height:3px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden;}
+.stat-bar{height:100%;border-radius:2px;}
+.char-skills-preview{width:100%;padding:0 10px;margin-top:6px;}
+.skill-tag{display:inline-block;padding:2px 6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:2px;font-size:9px;font-family:'Rajdhani';color:rgba(255,255,255,.5);letter-spacing:1px;margin:2px;}
+.cs-footer{padding:14px 24px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(255,255,255,.05);position:relative;z-index:1;}
+.cs-footer-btn{font-family:'Rajdhani';font-size:15px;font-weight:700;letter-spacing:3px;padding:11px 28px;cursor:pointer;transition:all .3s;border:1px solid;text-transform:uppercase;}
+.cs-back{border-color:rgba(255,255,255,.2);background:transparent;color:rgba(255,255,255,.4);}
+.cs-start{border-color:var(--gold);background:rgba(255,200,0,.1);color:var(--gold);}
+.cs-start:hover{background:rgba(255,200,0,.2);}
+
+/* ── WORLD MAP ── */
+#worldMap{position:fixed;inset:0;background:var(--dark);display:none;flex-direction:column;overflow:hidden;}
+.wm-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 30% 60%,rgba(0,80,160,.12) 0%,transparent 50%),radial-gradient(ellipse at 70% 30%,rgba(155,89,255,.1) 0%,transparent 50%);pointer-events:none;}
+.wm-header{padding:20px 24px;display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1;border-bottom:1px solid rgba(255,255,255,.05);}
+.wm-title{font-family:'Cinzel Decorative';font-size:clamp(16px,2.5vw,28px);color:var(--gold);letter-spacing:3px;}
+.wm-gold{font-family:'Cinzel Decorative';font-size:18px;color:var(--gold);display:flex;align-items:center;gap:8px;}
+.wm-content{flex:1;display:flex;gap:0;position:relative;z-index:1;overflow:hidden;}
+.wm-stages{flex:1;padding:20px;overflow-y:auto;}
+.wm-sidebar{width:280px;border-left:1px solid rgba(255,255,255,.05);padding:20px;display:flex;flex-direction:column;gap:12px;}
+.stages-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;}
+.stage-card{border:1px solid rgba(255,255,255,.1);background:rgba(0,0,0,.3);padding:16px;cursor:pointer;transition:all .3s;position:relative;overflow:hidden;}
+.stage-card::before{content:'';position:absolute;inset:0;background:var(--stage-color,rgba(255,200,0,.05));opacity:0;transition:opacity .3s;}
+.stage-card:hover::before{opacity:1;}
+.stage-card.locked{cursor:default;opacity:.4;filter:grayscale(.8);}
+.stage-card.completed{border-color:rgba(0,255,136,.3);}
+.stage-card.selected{border-color:rgba(255,200,0,.7);background:rgba(255,200,0,.05);}
+.stage-card.boss-stage{border-color:rgba(255,50,80,.4);}
+.stage-num{font-family:'Cinzel Decorative';font-size:10px;color:rgba(255,255,255,.3);letter-spacing:2px;margin-bottom:6px;}
+.stage-icon{font-size:28px;margin-bottom:6px;}
+.stage-name{font-family:'Rajdhani';font-size:13px;font-weight:700;letter-spacing:2px;color:var(--white);}
+.stage-info{font-family:'Rajdhani';font-size:11px;color:rgba(255,255,255,.4);margin-top:3px;}
+.stage-badge{position:absolute;top:8px;right:8px;font-size:14px;}
+.stage-stars{display:flex;gap:2px;margin-top:6px;}
+.stage-star{font-size:12px;color:rgba(255,255,255,.2);}
+.stage-star.lit{color:var(--gold);}
+.sidebar-section{border:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.3);padding:14px;}
+.sidebar-title{font-family:'Cinzel Decorative';font-size:11px;color:rgba(255,200,0,.7);letter-spacing:3px;margin-bottom:10px;}
+.char-summary{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.cs-avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;}
+.cs-info{flex:1;}
+.cs-name{font-family:'Rajdhani';font-size:13px;font-weight:700;}
+.cs-level{font-family:'Rajdhani';font-size:11px;color:rgba(255,255,255,.4);}
+.mini-bar{height:3px;background:rgba(255,255,255,.1);border-radius:2px;overflow:hidden;margin-top:2px;}
+.mini-bar-fill{height:100%;border-radius:2px;}
+.wm-btns{display:flex;flex-direction:column;gap:8px;}
+.wm-btn{font-family:'Rajdhani';font-size:14px;font-weight:700;letter-spacing:3px;padding:11px;cursor:pointer;transition:all .3s;border:1px solid;text-transform:uppercase;text-align:center;}
+.wm-btn-play{border-color:var(--gold);background:rgba(255,200,0,.1);color:var(--gold);}
+.wm-btn-play:hover{background:rgba(255,200,0,.2);}
+.wm-btn-shop{border-color:rgba(0,200,255,.5);background:rgba(0,150,255,.05);color:#00ccff;}
+.wm-btn-shop:hover{background:rgba(0,150,255,.1);}
+.wm-btn-menu{border-color:rgba(255,255,255,.15);background:transparent;color:rgba(255,255,255,.4);}
+.wm-btn-menu:hover{border-color:rgba(255,255,255,.3);color:rgba(255,255,255,.7);}
+
+/* ── SHOP ── */
+#shop{position:fixed;inset:0;background:var(--dark);display:none;flex-direction:column;overflow:hidden;}
+.shop-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(0,150,255,.08) 0%,transparent 50%);}
+.shop-header{padding:20px 24px;display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1;border-bottom:1px solid rgba(255,255,255,.05);}
+.shop-title{font-family:'Cinzel Decorative';font-size:clamp(18px,3vw,32px);color:#00ccff;letter-spacing:4px;text-shadow:0 0 30px rgba(0,180,255,.4);}
+.shop-gold{font-family:'Cinzel Decorative';font-size:20px;color:var(--gold);display:flex;align-items:center;gap:8px;}
+.shop-content{flex:1;display:flex;gap:0;position:relative;z-index:1;overflow:hidden;}
+.shop-categories{width:160px;border-right:1px solid rgba(255,255,255,.05);padding:16px 8px;display:flex;flex-direction:column;gap:4px;}
+.shop-cat{padding:10px 12px;font-family:'Rajdhani';font-size:13px;font-weight:700;letter-spacing:2px;cursor:pointer;border:1px solid transparent;transition:all .2s;color:rgba(255,255,255,.4);}
+.shop-cat:hover{color:var(--white);border-color:rgba(255,255,255,.1);}
+.shop-cat.active{color:#00ccff;border-color:rgba(0,180,255,.4);background:rgba(0,150,255,.05);}
+.shop-items{flex:1;padding:20px;overflow-y:auto;}
+.items-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;}
+.shop-item{border:1px solid rgba(255,255,255,.1);background:rgba(0,0,0,.3);padding:16px;transition:all .3s;position:relative;overflow:hidden;}
+.shop-item:hover:not(.maxed):not(.cant-afford){border-color:rgba(0,180,255,.5);background:rgba(0,100,200,.05);cursor:pointer;}
+.shop-item.maxed{opacity:.5;border-color:rgba(0,255,100,.2);}
+.shop-item.cant-afford{opacity:.5;}
+.item-icon{font-size:28px;margin-bottom:8px;}
+.item-name{font-family:'Rajdhani';font-size:14px;font-weight:700;letter-spacing:1px;color:var(--white);}
+.item-desc{font-family:'Rajdhani';font-size:11px;color:rgba(255,255,255,.4);margin-top:4px;line-height:1.4;}
+.item-cost{display:flex;align-items:center;gap:6px;margin-top:10px;font-family:'Rajdhani';font-size:14px;font-weight:700;color:var(--gold);}
+.item-level-bar{margin-top:8px;}
+.item-level-dots{display:flex;gap:3px;margin-top:4px;}
+.item-dot{width:14px;height:4px;background:rgba(255,255,255,.1);border-radius:2px;}
+.item-dot.filled{background:#00ccff;}
+.item-badge{position:absolute;top:8px;right:8px;font-family:'Rajdhani';font-size:9px;font-weight:700;letter-spacing:1px;padding:2px 6px;}
+.item-badge.maxed{background:rgba(0,255,100,.1);color:#00ff88;border:1px solid rgba(0,255,100,.3);}
+.item-badge.new{background:rgba(255,200,0,.1);color:var(--gold);border:1px solid rgba(255,200,0,.3);}
+.shop-player-select{display:flex;gap:6px;padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.05);}
+.sp-btn{padding:6px 14px;font-family:'Rajdhani';font-size:12px;font-weight:700;letter-spacing:2px;cursor:pointer;border:1px solid rgba(255,255,255,.15);background:transparent;color:rgba(255,255,255,.4);transition:all .2s;}
+.sp-btn.active{border-color:rgba(0,180,255,.5);color:#00ccff;background:rgba(0,150,255,.08);}
+.shop-footer{padding:14px 24px;border-top:1px solid rgba(255,255,255,.05);display:flex;justify-content:flex-end;position:relative;z-index:1;}
+.shop-close{font-family:'Rajdhani';font-size:15px;font-weight:700;letter-spacing:3px;padding:11px 32px;border:1px solid rgba(255,255,255,.2);background:transparent;color:rgba(255,255,255,.5);cursor:pointer;transition:all .3s;text-transform:uppercase;}
+.shop-close:hover{border-color:rgba(255,255,255,.4);color:var(--white);}
+
+/* ── GAME CANVAS ── */
+#gameCanvas{position:fixed;inset:0;display:none;}
+
+/* ── HUD ── */
+#hud{position:fixed;inset:0;pointer-events:none;display:none;z-index:10;}
+.hud-top{position:absolute;top:0;left:0;right:0;padding:10px 14px;display:flex;justify-content:space-between;align-items:flex-start;}
+.hud-bottom{position:absolute;bottom:0;left:0;right:0;padding:10px 14px;display:flex;justify-content:center;gap:6px;}
+.player-hud{display:flex;flex-direction:column;gap:3px;min-width:150px;}
+.player-hud.right{align-items:flex-end;}
+.phud-name{font-family:'Rajdhani';font-size:12px;font-weight:700;letter-spacing:2px;}
+.hud-bar{height:5px;background:rgba(0,0,0,.5);border-radius:3px;overflow:hidden;width:145px;}
+.hud-bar-fill{height:100%;border-radius:3px;transition:width .2s;}
+.hp-fill{background:linear-gradient(90deg,#ff3355,#ff6680);}
+.mp-fill{background:linear-gradient(90deg,#0066ff,#00aaff);}
+.xp-fill{background:linear-gradient(90deg,#ff8c00,#ffd700);}
+.hud-mid{position:absolute;top:10px;left:50%;transform:translateX(-50%);text-align:center;}
+.stage-info-hud{font-family:'Cinzel Decorative';font-size:clamp(10px,1.5vw,14px);color:rgba(255,200,0,.6);letter-spacing:3px;}
+.wave-info{font-family:'Cinzel Decorative';font-size:clamp(11px,1.8vw,16px);color:var(--gold);text-shadow:0 0 20px rgba(255,200,0,.5);letter-spacing:3px;}
+.enemy-count{font-family:'Rajdhani';font-size:12px;color:rgba(255,255,255,.4);letter-spacing:2px;}
+.skill-bar{display:flex;gap:5px;pointer-events:all;}
+.skill-slot{width:50px;height:50px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;cursor:pointer;transition:all .2s;clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%);}
+.skill-slot:hover{border-color:rgba(255,200,0,.6);background:rgba(255,200,0,.08);}
+.skill-slot .sk-icon{font-size:20px;}
+.skill-slot .sk-key{position:absolute;bottom:2px;right:3px;font-family:'Rajdhani';font-size:10px;color:rgba(255,255,255,.4);font-weight:700;}
+.skill-slot .sk-cd{position:absolute;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;font-family:'Rajdhani';font-size:13px;font-weight:700;color:var(--white);}
+.skill-slot .sk-cd.hidden{display:none;}
+.combo-display{position:absolute;top:50%;right:14px;transform:translateY(-50%);text-align:right;pointer-events:none;}
+.combo-num{font-family:'Cinzel Decorative';font-size:clamp(24px,4vw,52px);color:var(--gold);text-shadow:0 0 30px rgba(255,200,0,.6);line-height:1;}
+.combo-label{font-family:'Rajdhani';font-size:12px;letter-spacing:4px;color:rgba(255,200,0,.6);}
+.minimap{position:absolute;bottom:74px;right:14px;width:110px;height:110px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.7);}
+.gold-display{position:absolute;bottom:74px;left:14px;display:flex;align-items:center;gap:6px;font-family:'Cinzel Decorative';font-size:13px;color:var(--gold);}
+.boss-hp-bar{position:absolute;bottom:74px;left:50%;transform:translateX(-50%);width:300px;display:none;}
+.boss-hp-label{font-family:'Cinzel Decorative';font-size:11px;color:var(--red);letter-spacing:3px;text-align:center;margin-bottom:4px;}
+.boss-hp-bg{height:8px;background:rgba(0,0,0,.6);border-radius:4px;overflow:hidden;border:1px solid rgba(255,50,80,.3);}
+.boss-hp-fill{height:100%;background:linear-gradient(90deg,#ff3355,#ff0066);border-radius:4px;transition:width .3s;}
+
+/* ── PANELS ── */
+.panel{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(6,8,16,.96);border:1px solid rgba(255,200,0,.3);padding:24px;pointer-events:all;display:none;z-index:20;}
+.loot-panel{min-width:280px;}
+.loot-title{font-family:'Cinzel Decorative';font-size:16px;color:var(--gold);text-align:center;margin-bottom:14px;letter-spacing:3px;}
+.loot-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;}
+.loot-item{padding:10px 6px;border:1px solid;text-align:center;cursor:pointer;transition:all .2s;}
+.loot-item.common{border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.03);}
+.loot-item.rare{border-color:rgba(0,180,255,.4);background:rgba(0,100,255,.05);}
+.loot-item.epic{border-color:rgba(155,89,255,.5);background:rgba(100,50,200,.08);}
+.loot-item.legendary{border-color:rgba(255,200,0,.6);background:rgba(255,150,0,.08);}
+.loot-item:hover{transform:scale(1.04);}
+.loot-icon{font-size:22px;margin-bottom:3px;}
+.loot-name{font-family:'Rajdhani';font-size:10px;font-weight:700;letter-spacing:1px;}
+.loot-stat{font-size:9px;color:rgba(255,255,255,.4);font-family:'Rajdhani';}
+.loot-skip{display:block;width:100%;padding:9px;background:transparent;border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.35);cursor:pointer;font-family:'Rajdhani';font-size:12px;letter-spacing:3px;transition:all .2s;}
+.loot-skip:hover{border-color:rgba(255,255,255,.3);color:rgba(255,255,255,.6);}
+.wave-banner{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;display:none;}
+.wave-banner-num{font-family:'Cinzel Decorative';font-size:clamp(32px,6vw,72px);color:var(--gold);text-shadow:0 0 60px rgba(255,200,0,.6);animation:waveIn .5s ease;}
+.wave-banner-label{font-family:'Rajdhani';font-size:18px;letter-spacing:8px;color:rgba(255,200,0,.5);animation:waveIn .5s ease .1s both;}
+
+/* ── STAGE CLEAR ── */
+#stageClear{position:fixed;inset:0;background:rgba(6,8,16,.95);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:100;}
+.sc-title{font-family:'Cinzel Decorative';font-size:clamp(28px,5vw,64px);color:var(--gold);text-shadow:0 0 60px rgba(255,200,0,.5);letter-spacing:4px;animation:waveIn .6s ease;}
+.sc-subtitle{font-family:'Rajdhani';font-size:16px;letter-spacing:6px;color:rgba(255,200,0,.4);margin-top:6px;}
+.sc-stars{display:flex;gap:12px;margin:24px 0;font-size:40px;animation:waveIn .5s ease .2s both;}
+.sc-rewards{display:flex;gap:16px;margin-bottom:32px;}
+.sc-reward{text-align:center;padding:16px 20px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.02);}
+.sc-reward-val{font-family:'Cinzel Decorative';font-size:24px;color:var(--gold);}
+.sc-reward-label{font-family:'Rajdhani';font-size:11px;letter-spacing:3px;color:rgba(255,255,255,.4);margin-top:4px;}
+.sc-btns{display:flex;gap:12px;}
+.sc-btn{font-family:'Rajdhani';font-size:15px;font-weight:700;letter-spacing:3px;padding:13px 32px;border:1px solid;cursor:pointer;text-transform:uppercase;transition:all .3s;}
+.sc-btn.next{border-color:var(--gold);color:var(--gold);background:rgba(255,200,0,.08);}
+.sc-btn.shop{border-color:#00ccff;color:#00ccff;background:rgba(0,180,255,.05);}
+.sc-btn.map{border-color:rgba(255,255,255,.2);color:rgba(255,255,255,.5);background:transparent;}
+.sc-btn:hover{opacity:.8;transform:translateY(-2px);}
+
+/* ── GAME OVER ── */
+#gameOver{position:fixed;inset:0;background:rgba(6,8,16,.97);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:100;}
+.go-title{font-family:'Cinzel Decorative';font-size:clamp(28px,5vw,64px);color:var(--red);text-shadow:0 0 60px rgba(255,30,50,.4);letter-spacing:4px;}
+.go-stats{margin:28px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:min(560px,90vw);}
+.go-stat{text-align:center;padding:14px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.02);}
+.go-stat-val{font-family:'Cinzel Decorative';font-size:26px;color:var(--gold);}
+.go-stat-label{font-family:'Rajdhani';font-size:11px;letter-spacing:3px;color:rgba(255,255,255,.4);margin-top:3px;}
+.go-btns{display:flex;gap:12px;}
+.go-btn{font-family:'Rajdhani';font-size:15px;font-weight:700;letter-spacing:3px;padding:13px 32px;border:1px solid;cursor:pointer;text-transform:uppercase;transition:all .3s;}
+.go-btn.retry{border-color:var(--gold);color:var(--gold);background:rgba(255,200,0,.08);}
+.go-btn.menu{border-color:rgba(255,255,255,.2);color:rgba(255,255,255,.4);background:transparent;}
+.go-btn:hover{opacity:.8;transform:translateY(-2px);}
+
+/* ── FLOAT TEXT ── */
+#floatContainer{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden;}
+.float-text{position:absolute;font-family:'Rajdhani';font-weight:800;font-size:20px;white-space:nowrap;animation:floatUp 1.2s ease forwards;pointer-events:none;}
+.float-text.dmg{color:#FF3355;text-shadow:0 0 10px rgba(255,50,80,.6);}
+.float-text.crit{color:#FFD700;font-size:28px;text-shadow:0 0 20px rgba(255,200,0,.7);}
+.float-text.heal{color:#00FF88;text-shadow:0 0 10px rgba(0,255,136,.6);}
+.float-text.exp{color:#9B59FF;font-size:14px;}
+.float-text.gold{color:#FFA500;}
+.float-text.boss{color:#FF3355;font-size:32px;}
+
+/* ── KEYFRAMES ── */
+@keyframes loadFill{to{width:100%;}}
+@keyframes pulseGold{0%,100%{text-shadow:0 0 40px rgba(255,200,0,.6);}50%{text-shadow:0 0 70px rgba(255,200,0,.9);}}
+@keyframes spinBorder{to{transform:rotate(360deg);}}
+@keyframes floatUp{0%{opacity:1;transform:translateY(0) scale(1);}100%{opacity:0;transform:translateY(-80px) scale(0.8);}}
+@keyframes waveIn{0%{opacity:0;transform:scale(1.4);}100%{opacity:1;transform:scale(1);}}
+@keyframes bossShake{0%,100%{transform:translate(0,0);}25%{transform:translate(-3px,3px);}75%{transform:translate(3px,-3px);}}
+
+/* ══════════════════════════════════════
+   RANKED SYSTEM
+══════════════════════════════════════ */
+#rankedHub{position:fixed;inset:0;background:var(--dark);display:none;flex-direction:column;overflow:hidden;}
+.rh-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(155,89,255,.12) 0%,transparent 55%),radial-gradient(ellipse at 20% 100%,rgba(255,165,0,.06) 0%,transparent 45%);pointer-events:none;}
+.rh-header{padding:16px 24px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,.05);position:relative;z-index:1;}
+.rh-title{font-family:'Cinzel Decorative';font-size:clamp(16px,2.5vw,26px);color:var(--gold);letter-spacing:3px;}
+.rh-nav{display:flex;gap:0;border-bottom:1px solid rgba(255,255,255,.05);position:relative;z-index:1;}
+.rh-tab{flex:1;padding:12px 8px;text-align:center;font-family:'Rajdhani';font-size:12px;font-weight:700;letter-spacing:2px;cursor:pointer;border-bottom:2px solid transparent;color:rgba(255,255,255,.4);transition:all .2s;text-transform:uppercase;background:none;border-top:none;border-left:none;border-right:none;}
+.rh-tab.active{color:var(--gold);border-bottom-color:var(--gold);}
+.rh-tab:hover:not(.active){color:rgba(255,255,255,.7);}
+.rh-body{flex:1;overflow-y:auto;position:relative;z-index:1;}
+
+/* Season bar */
+.season-bar{background:rgba(155,89,255,.07);border-bottom:1px solid rgba(155,89,255,.18);padding:8px 24px;display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1;}
+.season-label{font-family:'Rajdhani';font-size:12px;font-weight:700;letter-spacing:2px;color:rgba(155,89,255,.8);}
+.season-timer{font-family:'Rajdhani';font-size:11px;color:rgba(255,255,255,.4);}
+.season-reward{font-family:'Rajdhani';font-size:11px;color:var(--gold);}
+
+/* Rank card */
+.rank-hub-content{padding:16px 20px;display:flex;flex-direction:column;gap:14px;}
+.rank-player-card{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.08);padding:16px;display:flex;gap:14px;align-items:center;}
+.rank-badge-lg{width:68px;height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid;flex-shrink:0;}
+.rank-badge-lg .rb-icon{font-size:28px;}
+.rank-badge-lg .rb-name{font-family:'Rajdhani';font-size:9px;font-weight:700;letter-spacing:1.5px;margin-top:2px;}
+.rank-player-info{flex:1;}
+.rank-name-row{display:flex;align-items:center;gap:10px;margin-bottom:6px;}
+.rank-player-name{font-family:'Cinzel Decorative';font-size:16px;color:var(--gold);}
+.rank-name-input{background:transparent;border:none;border-bottom:1px solid rgba(255,200,0,.4);color:var(--gold);font-family:'Cinzel Decorative';font-size:15px;padding:2px 4px;outline:none;width:160px;}
+.rank-name-input:focus{border-bottom-color:var(--gold);}
+.mmr-row{display:flex;gap:20px;align-items:baseline;margin-bottom:8px;}
+.mmr-big{font-family:'Rajdhani';font-size:26px;font-weight:700;}
+.mmr-lbl{font-family:'Rajdhani';font-size:10px;color:rgba(255,255,255,.3);letter-spacing:2px;}
+.lp-section{}
+.lp-head{display:flex;justify-content:space-between;font-family:'Rajdhani';font-size:11px;color:rgba(255,255,255,.4);margin-bottom:4px;}
+.lp-track{height:6px;background:rgba(255,255,255,.07);border-radius:3px;overflow:hidden;}
+.lp-fill{height:100%;border-radius:3px;transition:width .5s ease;}
+.ranked-stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.rs-box{background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.07);padding:10px;text-align:center;}
+.rs-val{font-family:'Rajdhani';font-size:19px;font-weight:700;color:var(--gold);}
+.rs-lbl{font-family:'Rajdhani';font-size:10px;color:rgba(255,255,255,.3);letter-spacing:1px;margin-top:2px;}
+
+/* Tier road */
+.tier-road{background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.07);padding:14px;}
+.tier-road-title{font-family:'Cinzel Decorative';font-size:10px;color:rgba(255,200,0,.5);letter-spacing:3px;margin-bottom:10px;}
+.tier-chips{display:flex;gap:5px;}
+.tier-chip{flex:1;padding:8px 4px;border:1px solid rgba(255,255,255,.07);text-align:center;cursor:default;transition:border-color .2s;}
+.tier-chip.cur{border-width:2px;}
+.tc-icon{font-size:17px;}
+.tc-name{font-family:'Rajdhani';font-size:9px;font-weight:700;letter-spacing:1px;margin-top:2px;}
+.tc-mmr{font-size:8px;color:rgba(255,255,255,.28);font-family:'Rajdhani';}
+
+/* Queue */
+.queue-box{background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.07);padding:14px;}
+.queue-mode-row{display:flex;gap:6px;margin-bottom:12px;}
+.qmode-btn{flex:1;padding:9px;border:1px solid rgba(255,255,255,.15);background:transparent;color:rgba(255,255,255,.4);cursor:pointer;font-family:'Rajdhani';font-size:11px;font-weight:700;letter-spacing:1.5px;transition:all .2s;text-transform:uppercase;}
+.qmode-btn.active{border-color:var(--gold);color:var(--gold);background:rgba(255,200,0,.05);}
+.find-match-btn{width:100%;padding:13px;border:1.5px solid var(--gold);background:rgba(255,200,0,.07);color:var(--gold);cursor:pointer;font-family:'Rajdhani';font-size:14px;font-weight:700;letter-spacing:4px;transition:all .3s;text-transform:uppercase;}
+.find-match-btn:hover:not(:disabled){background:rgba(255,200,0,.16);}
+.find-match-btn.searching{border-color:rgba(0,200,255,.6);color:#00ccff;background:rgba(0,150,255,.05);animation:searchPulse 1.4s ease-in-out infinite;}
+@keyframes searchPulse{0%,100%{opacity:.65;}50%{opacity:1;}}
+.queue-status{text-align:center;font-family:'Rajdhani';font-size:12px;color:rgba(255,255,255,.4);margin-top:8px;letter-spacing:2px;min-height:18px;}
+.ranked-back-btn{width:100%;padding:10px;border:1px solid rgba(255,255,255,.12);background:transparent;color:rgba(255,255,255,.35);cursor:pointer;font-family:'Rajdhani';font-size:12px;font-weight:700;letter-spacing:3px;transition:all .2s;text-transform:uppercase;margin-top:6px;}
+.ranked-back-btn:hover{border-color:rgba(255,255,255,.25);color:rgba(255,255,255,.6);}
+
+/* Leaderboard */
+.lb-wrap{padding:16px 20px;display:flex;flex-direction:column;gap:12px;}
+.lb-controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center;}
+.lb-filters{display:flex;gap:5px;flex-wrap:wrap;}
+.lb-filter-btn{padding:5px 12px;border:1px solid rgba(255,255,255,.1);background:transparent;color:rgba(255,255,255,.4);cursor:pointer;font-family:'Rajdhani';font-size:11px;font-weight:700;letter-spacing:1.5px;transition:all .2s;text-transform:uppercase;}
+.lb-filter-btn.active{border-color:var(--gold);color:var(--gold);background:rgba(255,200,0,.05);}
+.lb-search{padding:7px 11px;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.85);font-family:'Rajdhani';font-size:12px;outline:none;width:170px;}
+.lb-search:focus{border-color:rgba(255,255,255,.2);}
+.lb-table{border:1px solid rgba(255,255,255,.07);overflow:hidden;}
+.lb-head{display:grid;grid-template-columns:40px 1fr 100px 65px 65px 60px;background:rgba(0,0,0,.4);border-bottom:1px solid rgba(255,255,255,.1);}
+.lb-hcell{padding:8px 7px;font-family:'Rajdhani';font-size:10px;font-weight:700;letter-spacing:1.5px;color:rgba(255,255,255,.3);text-transform:uppercase;}
+.lb-row{display:grid;grid-template-columns:40px 1fr 100px 65px 65px 60px;border-bottom:1px solid rgba(255,255,255,.05);transition:background .15s;cursor:pointer;}
+.lb-row:last-child{border-bottom:none;}
+.lb-row:hover{background:rgba(255,255,255,.02);}
+.lb-row.lb-me{background:rgba(255,200,0,.04);border-left:2px solid var(--gold);}
+.lb-cell{padding:9px 7px;font-family:'Rajdhani';font-size:12px;display:flex;align-items:center;gap:6px;}
+.lb-num{font-family:'Cinzel Decorative';font-size:12px;color:rgba(255,255,255,.35);}
+.lb-num.g1{color:#FFD700;}.lb-num.g2{color:#C0C0C0;}.lb-num.g3{color:#CD7F32;}
+.lb-avatar{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;}
+.lb-pname{font-size:12px;font-weight:700;font-family:'Rajdhani';}
+.lb-pname.me{color:var(--gold);}
+.lb-tier-txt{font-family:'Rajdhani';font-size:11px;font-weight:700;}
+.lb-mmr-val{font-family:'Rajdhani';font-size:13px;font-weight:700;}
+.lb-wl{font-family:'Rajdhani';font-size:11px;color:rgba(255,255,255,.5);}
+.lb-wr{font-family:'Rajdhani';font-size:12px;font-weight:700;}
+.trend-up{color:#00ff88;font-size:10px;}.trend-dn{color:#ff3355;font-size:10px;}.trend-eq{color:rgba(255,255,255,.2);font-size:10px;}
+
+/* Match history */
+.hist-wrap{padding:16px 20px;display:flex;flex-direction:column;gap:7px;}
+.hist-item{background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.07);border-left:3px solid transparent;padding:11px 14px;display:flex;gap:12px;align-items:center;}
+.hist-item.win{border-left-color:#00ff88;}
+.hist-item.lose{border-left-color:#ff3355;}
+.hist-outcome{font-family:'Rajdhani';font-size:12px;font-weight:700;letter-spacing:2px;width:34px;}
+.hist-outcome.win{color:#00ff88;}.hist-outcome.lose{color:#ff3355;}
+.hist-main{flex:1;}
+.hist-mode-lbl{font-family:'Rajdhani';font-size:12px;font-weight:700;}
+.hist-meta{font-family:'Rajdhani';font-size:10px;color:rgba(255,255,255,.3);margin-top:2px;}
+.hist-kw{display:flex;gap:10px;margin-top:3px;font-family:'Rajdhani';font-size:11px;color:rgba(255,255,255,.45);}
+.hist-mmr-change{text-align:right;}
+.hist-delta{font-family:'Rajdhani';font-size:14px;font-weight:700;}
+.hist-delta.pos{color:#00ff88;}.hist-delta.neg{color:#ff3355;}
+.hist-newmmr{font-family:'Rajdhani';font-size:10px;color:rgba(255,255,255,.3);margin-top:2px;}
+.hist-empty{padding:28px;text-align:center;font-family:'Rajdhani';font-size:13px;color:rgba(255,255,255,.25);letter-spacing:2px;}
+
+/* MMR Result overlay */
+#mmrResult{position:fixed;inset:0;background:rgba(6,8,15,.93);display:none;align-items:center;justify-content:center;z-index:200;}
+#mmrResult.show{display:flex;}
+.mmr-result-card{background:#0a0e1a;border:1px solid rgba(255,255,255,.1);padding:28px;width:min(360px,90vw);text-align:center;}
+.mmr-outcome-title{font-family:'Cinzel Decorative';font-size:22px;letter-spacing:3px;}
+.mmr-outcome-title.win{color:#00ff88;}.mmr-outcome-title.lose{color:#ff3355;}
+.mmr-mode-sub{font-family:'Rajdhani';font-size:12px;color:rgba(255,255,255,.35);letter-spacing:3px;margin-top:4px;}
+.mmr-delta-big{font-family:'Rajdhani';font-size:38px;font-weight:700;margin:14px 0;}
+.mmr-delta-big.pos{color:#00ff88;}.mmr-delta-big.neg{color:#ff3355;}
+.mmr-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0;}
+.mmr-detail-box{background:rgba(0,0,0,.4);padding:10px;border:1px solid rgba(255,255,255,.07);}
+.mmr-detail-val{font-family:'Rajdhani';font-size:15px;font-weight:700;}
+.mmr-detail-lbl{font-size:9px;color:rgba(255,255,255,.3);letter-spacing:1px;font-family:'Rajdhani';margin-top:2px;}
+.mmr-rankchange{font-family:'Rajdhani';font-size:13px;letter-spacing:2px;margin:8px 0;min-height:20px;}
+.mmr-ok-btn{width:100%;padding:12px;border:1px solid rgba(255,255,255,.15);background:transparent;color:rgba(255,255,255,.5);cursor:pointer;font-family:'Rajdhani';font-size:13px;font-weight:700;letter-spacing:3px;transition:all .2s;text-transform:uppercase;margin-top:8px;}
+.mmr-ok-btn:hover{border-color:var(--gold);color:var(--gold);}
+
+/* HUD rank badge */
+.hud-rank-badge{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;pointer-events:none;}
+.hud-rank-icon{font-size:18px;}
+.hud-rank-name{font-family:'Rajdhani';font-size:9px;letter-spacing:2px;margin-top:1px;}
+
+
+/* ══ ESC PAUSE MENU ══ */
+#pauseMenu{position:fixed;inset:0;background:rgba(4,6,12,.88);display:none;align-items:center;justify-content:center;z-index:300;backdrop-filter:blur(3px);}
+#pauseMenu.open{display:flex;}
+.pm-card{background:#0a0e1a;border:1px solid rgba(255,255,255,.1);width:min(400px,92vw);overflow:hidden;}
+.pm-header{padding:20px 24px 16px;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;justify-content:space-between;}
+.pm-title{font-family:'Cinzel Decorative';font-size:18px;color:var(--gold);letter-spacing:3px;}
+.pm-esc-hint{font-family:'Rajdhani';font-size:11px;color:rgba(255,255,255,.28);letter-spacing:2px;border:1px solid rgba(255,255,255,.1);padding:3px 8px;}
+.pm-body{padding:0;}
+.pm-section{border-bottom:1px solid rgba(255,255,255,.05);}
+.pm-section-title{font-family:'Rajdhani';font-size:10px;font-weight:700;letter-spacing:3px;color:rgba(255,255,255,.25);padding:12px 24px 6px;text-transform:uppercase;}
+.pm-btn{width:100%;padding:14px 24px;background:transparent;border:none;color:rgba(255,255,255,.75);cursor:pointer;font-family:'Rajdhani';font-size:15px;font-weight:700;letter-spacing:2px;text-align:left;display:flex;align-items:center;gap:14px;transition:all .18s;text-transform:uppercase;}
+.pm-btn:hover{background:rgba(255,255,255,.04);color:var(--white);}
+.pm-btn .pm-icon{font-size:18px;width:24px;text-align:center;flex-shrink:0;}
+.pm-btn .pm-shortcut{margin-left:auto;font-size:10px;color:rgba(255,255,255,.22);letter-spacing:1px;font-weight:400;}
+.pm-btn.danger{color:rgba(255,80,80,.7);}
+.pm-btn.danger:hover{background:rgba(255,50,50,.06);color:#ff6666;}
+.pm-btn.primary-act{color:var(--gold);}
+.pm-btn.primary-act:hover{background:rgba(255,200,0,.06);}
+.pm-divider{height:1px;background:rgba(255,255,255,.05);margin:0 24px;}
+
+/* Options sub-panel inside pause */
+.pm-option-row{display:flex;align-items:center;padding:10px 24px;gap:14px;border-bottom:1px solid rgba(255,255,255,.04);}
+.pm-option-row:last-child{border-bottom:none;}
+.pm-opt-label{font-family:'Rajdhani';font-size:13px;color:rgba(255,255,255,.55);flex:1;letter-spacing:1px;}
+.pm-opt-val{font-family:'Rajdhani';font-size:12px;color:rgba(255,200,0,.7);min-width:40px;text-align:right;}
+.pm-slider{flex:1;max-width:100px;}
+.pm-toggle{width:36px;height:20px;background:rgba(255,255,255,.1);border-radius:10px;position:relative;cursor:pointer;transition:background .2s;border:none;}
+.pm-toggle.on{background:rgba(255,200,0,.5);}
+.pm-toggle::after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.5);transition:left .2s;}
+.pm-toggle.on::after{left:19px;background:var(--gold);}
+.pm-opts-section{display:none;padding:4px 0 8px;}
+.pm-opts-section.open{display:block;}
+
+/* Controls reference */
+.pm-controls-grid{display:grid;grid-template-columns:1fr 1fr;gap:0;}
+.pm-ctrl-row{display:flex;align-items:center;gap:10px;padding:8px 24px;border-bottom:1px solid rgba(255,255,255,.03);}
+.pm-ctrl-key{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:3px;padding:2px 8px;font-family:'Rajdhani';font-size:11px;font-weight:700;color:rgba(255,255,255,.6);min-width:28px;text-align:center;}
+.pm-ctrl-desc{font-family:'Rajdhani';font-size:11px;color:rgba(255,255,255,.35);letter-spacing:1px;}
+
+/* Confirm exit sub-dialog */
+.pm-confirm{display:none;padding:16px 24px;background:rgba(255,30,30,.04);border-top:1px solid rgba(255,50,50,.12);}
+.pm-confirm.open{display:block;}
+.pm-confirm-text{font-family:'Rajdhani';font-size:13px;color:rgba(255,150,150,.7);margin-bottom:12px;letter-spacing:1px;}
+.pm-confirm-btns{display:flex;gap:8px;}
+.pm-confirm-btn{flex:1;padding:10px;border:1px solid;background:transparent;cursor:pointer;font-family:'Rajdhani';font-size:12px;font-weight:700;letter-spacing:2px;transition:all .2s;text-transform:uppercase;}
+.pm-confirm-btn.yes{border-color:rgba(255,80,80,.5);color:rgba(255,100,100,.8);}
+.pm-confirm-btn.yes:hover{background:rgba(255,50,50,.1);color:#ff6666;}
+.pm-confirm-btn.no{border-color:rgba(255,255,255,.15);color:rgba(255,255,255,.4);}
+.pm-confirm-btn.no:hover{border-color:rgba(255,255,255,.3);color:rgba(255,255,255,.7);}
+
+
+/* ══ ONLINE LOBBY ══ */
+#onlineLobby{position:fixed;inset:0;background:var(--dark);display:none;flex-direction:column;overflow:hidden;}
+.ol-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 30%,rgba(0,180,255,.08) 0%,transparent 55%),radial-gradient(ellipse at 80% 80%,rgba(0,255,136,.04) 0%,transparent 40%);pointer-events:none;}
+.ol-header{padding:20px 24px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,.05);position:relative;z-index:1;}
+.ol-title{font-family:'Cinzel Decorative';font-size:clamp(16px,2.5vw,26px);color:#00ccff;letter-spacing:4px;text-shadow:0 0 30px rgba(0,180,255,.3);}
+.ol-conn-badge{display:flex;align-items:center;gap:7px;font-family:'Rajdhani';font-size:12px;letter-spacing:2px;}
+.ol-dot{width:8px;height:8px;border-radius:50%;background:#444;}
+.ol-dot.connecting{background:#ffaa00;animation:connPulse .8s ease-in-out infinite;}
+.ol-dot.online{background:#00ff88;}
+.ol-dot.offline{background:#ff3355;}
+@keyframes connPulse{0%,100%{opacity:.4;}50%{opacity:1;}}
+.ol-body{flex:1;display:flex;gap:0;position:relative;z-index:1;overflow:hidden;}
+.ol-left{flex:1;padding:20px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;}
+.ol-right{width:260px;border-left:1px solid rgba(255,255,255,.05);padding:20px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;}
+
+/* Server config card */
+.ol-card{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.07);padding:16px;}
+.ol-card-title{font-family:'Cinzel Decorative';font-size:10px;color:rgba(0,200,255,.5);letter-spacing:3px;margin-bottom:12px;}
+.ol-field{display:flex;flex-direction:column;gap:5px;margin-bottom:10px;}
+.ol-label{font-family:'Rajdhani';font-size:11px;color:rgba(255,255,255,.35);letter-spacing:2px;text-transform:uppercase;}
+.ol-input{background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.85);font-family:'Rajdhani';font-size:14px;padding:9px 12px;outline:none;width:100%;letter-spacing:1px;transition:border-color .2s;}
+.ol-input:focus{border-color:rgba(0,180,255,.5);}
+.ol-input.mono{font-family:monospace;font-size:13px;letter-spacing:2px;}
+.ol-input-row{display:flex;gap:8px;}
+.ol-btn{padding:10px 20px;border:1px solid;background:transparent;cursor:pointer;font-family:'Rajdhani';font-size:13px;font-weight:700;letter-spacing:2px;transition:all .2s;text-transform:uppercase;white-space:nowrap;}
+.ol-btn.primary{border-color:rgba(0,180,255,.6);color:#00ccff;}
+.ol-btn.primary:hover{background:rgba(0,150,255,.1);}
+.ol-btn.success{border-color:rgba(0,255,136,.5);color:#00ff88;}
+.ol-btn.success:hover{background:rgba(0,200,100,.08);}
+.ol-btn.danger{border-color:rgba(255,80,80,.4);color:rgba(255,120,120,.7);}
+.ol-btn.danger:hover{background:rgba(255,50,50,.07);}
+.ol-btn.muted{border-color:rgba(255,255,255,.15);color:rgba(255,255,255,.4);}
+.ol-btn.muted:hover{border-color:rgba(255,255,255,.3);color:rgba(255,255,255,.7);}
+.ol-btn:disabled{opacity:.35;cursor:default;}
+.ol-btn-full{width:100%;padding:13px;}
+
+/* Room list */
+.ol-room-list{display:flex;flex-direction:column;gap:6px;}
+.ol-room-item{background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.07);padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;}
+.ol-room-item:hover{border-color:rgba(0,180,255,.35);background:rgba(0,100,200,.05);}
+.ol-room-code{font-family:'Cinzel Decorative';font-size:13px;color:#00ccff;min-width:90px;}
+.ol-room-info{flex:1;}
+.ol-room-name{font-family:'Rajdhani';font-size:13px;font-weight:700;}
+.ol-room-meta{font-family:'Rajdhani';font-size:11px;color:rgba(255,255,255,.35);margin-top:2px;}
+.ol-room-slots{font-family:'Rajdhani';font-size:12px;letter-spacing:1px;}
+.ol-room-slots.open{color:#00ff88;}.ol-room-slots.full{color:#ff3355;}
+.ol-empty-rooms{padding:20px;text-align:center;font-family:'Rajdhani';font-size:13px;color:rgba(255,255,255,.2);letter-spacing:2px;}
+
+/* Players in room */
+.ol-player-slot{background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.07);padding:10px 12px;display:flex;align-items:center;gap:10px;margin-bottom:6px;}
+.ol-player-slot.empty{opacity:.3;border-style:dashed;}
+.ol-player-avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+.ol-player-name{font-family:'Rajdhani';font-size:13px;font-weight:700;flex:1;}
+.ol-player-ping{font-family:'Rajdhani';font-size:11px;}
+.ol-player-ping.good{color:#00ff88;}.ol-player-ping.ok{color:#ffaa00;}.ol-player-ping.bad{color:#ff4444;}
+.ol-player-ready{font-family:'Rajdhani';font-size:10px;letter-spacing:1px;padding:2px 7px;border:1px solid;}
+.ol-player-ready.yes{border-color:rgba(0,255,136,.4);color:#00ff88;}
+.ol-player-ready.no{border-color:rgba(255,255,255,.15);color:rgba(255,255,255,.3);}
+.ol-ready-btn{width:100%;padding:12px;border:1.5px solid rgba(0,255,136,.5);background:rgba(0,200,100,.06);color:#00ff88;cursor:pointer;font-family:'Rajdhani';font-size:14px;font-weight:700;letter-spacing:3px;transition:all .3s;text-transform:uppercase;}
+.ol-ready-btn.ready{border-color:var(--gold);background:rgba(255,200,0,.08);color:var(--gold);}
+.ol-ready-btn:hover{opacity:.85;}
+.ol-start-btn{width:100%;padding:13px;border:1.5px solid var(--gold);background:rgba(255,200,0,.08);color:var(--gold);cursor:pointer;font-family:'Rajdhani';font-size:14px;font-weight:700;letter-spacing:3px;transition:all .3s;text-transform:uppercase;display:none;}
+.ol-start-btn:hover:not(:disabled){background:rgba(255,200,0,.15);}
+.ol-start-btn:disabled{opacity:.3;cursor:default;}
+
+/* Log console */
+.ol-log{background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.06);padding:10px 12px;height:130px;overflow-y:auto;font-family:monospace;font-size:11px;display:flex;flex-direction:column;gap:2px;}
+.ol-log-line{white-space:pre-wrap;word-break:break-all;}
+.ol-log-line.info{color:rgba(0,200,255,.7);}
+.ol-log-line.ok{color:rgba(0,255,136,.7);}
+.ol-log-line.err{color:rgba(255,80,80,.7);}
+.ol-log-line.warn{color:rgba(255,180,0,.7);}
+.ol-log-line.sys{color:rgba(255,255,255,.3);}
+
+/* Latency bar in HUD */
+.hud-ping{position:absolute;top:8px;right:160px;font-family:'Rajdhani';font-size:11px;font-weight:700;letter-spacing:1px;pointer-events:none;display:none;}
+.hud-ping.good{color:#00ff88;}.hud-ping.ok{color:#ffaa00;}.hud-ping.bad{color:#ff4444;}
+
+/* Net status toast */
+.net-toast{position:fixed;top:60px;left:50%;transform:translateX(-50%);background:rgba(6,8,16,.95);border:1px solid rgba(255,255,255,.1);padding:8px 20px;font-family:'Rajdhani';font-size:13px;font-weight:700;letter-spacing:2px;z-index:500;display:none;pointer-events:none;}
+
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading">
+  <div class="logo-title">ABYSS RIFT</div>
+  <div class="logo-sub">ACTION ROGUELIKE</div>
+  <div class="loading-bar-wrap"><div class="loading-bar"></div></div>
+  <div class="loading-tip">กำลังเรียกพลังมืด...</div>
+</div>
+
+<!-- MAIN MENU -->
+<div id="mainMenu">
+  <div class="menu-bg"></div>
+  <canvas id="starsCanvas"></canvas>
+  <div class="menu-title">ABYSS RIFT</div>
+  <div class="menu-subtitle">ACTION ROGUELIKE</div>
+  <div class="menu-buttons">
+    <button class="menu-btn primary" onclick="goCharSelect()">⚔ เริ่มผจญภัย</button>
+    <button class="menu-btn" onclick="goShop()">🛒 ร้านค้า</button>
+    <button class="menu-btn" onclick="goRankedHub()">🏅 Ranked Mode</button>
+    <button class="menu-btn" onclick="goOnlineLobby()">🌐 Online Co-op</button>
+  </div>
+  <div class="pcount-label">จำนวนผู้เล่น</div>
+  <div class="player-count">
+    <button class="pcount-btn active" onclick="setPlayers(1,this)">1P</button>
+    <button class="pcount-btn" onclick="setPlayers(2,this)">2P</button>
+    <button class="pcount-btn" onclick="setPlayers(3,this)">3P</button>
+    <button class="pcount-btn" onclick="setPlayers(4,this)">4P</button>
+  </div>
+</div>
+
+<!-- CHAR SELECT -->
+<div id="charSelect">
+  <div class="cs-bg"></div>
+  <div class="cs-header"><h2>เลือกนักรบ</h2><p>CHOOSE YOUR WARRIOR</p></div>
+  <div class="cs-slots" id="csSlots"></div>
+  <div class="cs-footer">
+    <button class="cs-footer-btn cs-back" onclick="goMainMenu()">◄ กลับ</button>
+    <button class="cs-footer-btn cs-start" onclick="goWorldMap()">แผนที่โลก ►</button>
+  </div>
+</div>
+
+<!-- WORLD MAP -->
+<div id="worldMap">
+  <div class="wm-bg"></div>
+  <div class="wm-header">
+    <div class="wm-title">🗺 WORLD MAP</div>
+    <div class="wm-gold">💰 <span id="wmGoldDisplay">0</span></div>
+  </div>
+  <div class="wm-content">
+    <div class="wm-stages"><div class="stages-grid" id="stagesGrid"></div></div>
+    <div class="wm-sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-title">PARTY</div>
+        <div id="partySummary"></div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-title">SELECTED STAGE</div>
+        <div id="stageDetail" style="font-family:Rajdhani;font-size:12px;color:rgba(255,255,255,.5);letter-spacing:1px;">เลือกด่านที่ต้องการ</div>
+      </div>
+      <div class="wm-btns">
+        <button class="wm-btn wm-btn-play" onclick="launchStage()">⚔ เข้าสู่ด่าน</button>
+        <button class="wm-btn wm-btn-shop" onclick="goShopFromMap()">🛒 ร้านค้า</button>
+        <button class="wm-btn wm-btn-menu" onclick="goCharSelect()">◄ เปลี่ยนตัว</button>
+        <button class="wm-btn" style="border-color:rgba(155,89,255,.5);background:rgba(120,50,255,.05);color:#b388ff;" onclick="goRankedHub()">🏅 Ranked Mode</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SHOP -->
+<div id="shop">
+  <div class="shop-bg"></div>
+  <div class="shop-header">
+    <div class="shop-title">🛒 THE ABYSS SHOP</div>
+    <div class="shop-gold">💰 <span id="shopGoldDisplay">0</span></div>
+  </div>
+  <div class="shop-player-select" id="shopPlayerSelect"></div>
+  <div class="shop-content">
+    <div class="shop-categories">
+      <div class="shop-cat active" onclick="setShopCat('weapons',this)">⚔ อาวุธ</div>
+      <div class="shop-cat" onclick="setShopCat('armor',this)">🛡 เกราะ</div>
+      <div class="shop-cat" onclick="setShopCat('magic',this)">🔮 เวทย์</div>
+      <div class="shop-cat" onclick="setShopCat('skills',this)">⚡ สกิล</div>
+      <div class="shop-cat" onclick="setShopCat('consumables',this)">🧪 ยา</div>
+    </div>
+    <div class="shop-items">
+      <div class="items-grid" id="shopItemsGrid"></div>
+    </div>
+  </div>
+  <div class="shop-footer">
+    <button class="shop-close" onclick="closeShop()">✕ ปิดร้าน</button>
+  </div>
+</div>
+
+<!-- GAME CANVAS -->
+<canvas id="gameCanvas"></canvas>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-top">
+    <div id="hudLeft" class="player-hud"></div>
+    <div class="hud-mid">
+      <div class="hud-rank-badge" id="hudRankBadge"></div>
+      <div class="stage-info-hud" id="stageInfoHud"></div>
+      <div class="wave-info" id="waveInfo">WAVE 1</div>
+      <div class="enemy-count" id="enemyCount">ENEMIES: 0</div>
+    </div>
+    <div id="hudRight" class="player-hud right"></div>
+  </div>
+  <div class="hud-bottom">
+    <div style="position:absolute;bottom:70px;left:50%;transform:translateX(-50%);pointer-events:all;">
+      <button onclick="openPause()" style="background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.35);font-family:Rajdhani;font-size:11px;font-weight:700;letter-spacing:2px;padding:4px 12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.color='rgba(255,255,255,.7)'" onmouseout="this.style.color='rgba(255,255,255,.35)'">⏸ ESC</button>
+    </div>
+    <div class="skill-bar" id="skillBar"></div>
+  </div>
+  <div class="combo-display" id="comboDisplay" style="display:none">
+    <div class="combo-num" id="comboNum">0</div>
+    <div class="combo-label">COMBO</div>
+  </div>
+  <div class="minimap"><canvas id="minimapCanvas" width="110" height="110"></canvas></div>
+  <div class="gold-display">💰 <span id="goldDisplay">0</span></div>
+  <div class="boss-hp-bar" id="bossHpBar">
+    <div class="boss-hp-label" id="bossHpLabel">BOSS</div>
+    <div class="boss-hp-bg"><div class="boss-hp-fill" id="bossHpFill" style="width:100%"></div></div>
+  </div>
+  <div class="panel loot-panel" id="lootPanel"></div>
+  <div class="wave-banner" id="waveBanner">
+    <div class="wave-banner-num" id="waveBannerNum">WAVE 1</div>
+    <div class="wave-banner-label" id="waveBannerLabel">BEGIN</div>
+  </div>
+</div>
+
+<!-- STAGE CLEAR -->
+<div id="stageClear">
+  <div class="sc-title">STAGE CLEAR!</div>
+  <div class="sc-subtitle">VICTORY</div>
+  <div class="sc-stars" id="scStars">⭐⭐⭐</div>
+  <div class="sc-rewards">
+    <div class="sc-reward"><div class="sc-reward-val" id="scGold">0</div><div class="sc-reward-label">GOLD</div></div>
+    <div class="sc-reward"><div class="sc-reward-val" id="scKills">0</div><div class="sc-reward-label">KILLS</div></div>
+    <div class="sc-reward"><div class="sc-reward-val" id="scWaves">0</div><div class="sc-reward-label">WAVES</div></div>
+  </div>
+  <div class="sc-btns">
+    <button class="sc-btn next" id="scNextBtn" onclick="goNextStage()">NEXT ►</button>
+    <button class="sc-btn shop" onclick="goShopFromClear()">🛒 SHOP</button>
+    <button class="sc-btn map" onclick="goWorldMapFromClear()">🗺 MAP</button>
+  </div>
+</div>
+
+<!-- GAME OVER -->
+<div id="gameOver">
+  <div class="go-title">GAME OVER</div>
+  <div class="go-stats">
+    <div class="go-stat"><div class="go-stat-val" id="goStage">0</div><div class="go-stat-label">STAGE</div></div>
+    <div class="go-stat"><div class="go-stat-val" id="goKills">0</div><div class="go-stat-label">KILLS</div></div>
+    <div class="go-stat"><div class="go-stat-val" id="goGold">0</div><div class="go-stat-label">GOLD</div></div>
+  </div>
+  <div class="go-btns">
+    <button class="go-btn retry" onclick="retryStage()">↺ ลองใหม่</button>
+    <button class="go-btn menu" onclick="goWorldMap()">🗺 แผนที่</button>
+  </div>
+</div>
+
+
+<!-- ══ RANKED HUB ══ -->
+<div id="rankedHub">
+  <div class="rh-bg"></div>
+  <div class="season-bar">
+    <span class="season-label">🏆 SEASON 1 — ABYSS ASCENT</span>
+    <span class="season-timer" id="seasonTimer">เหลือ 58 วัน</span>
+    <span class="season-reward">🎖 รางวัล: ABYSS GUARDIAN SKIN</span>
+  </div>
+  <div class="rh-header">
+    <div class="rh-title">⚔ RANKED MODE</div>
+    <div style="font-family:Cinzel Decorative;font-size:14px;color:var(--gold)">💰 <span id="rhGold">0</span></div>
+  </div>
+  <div class="rh-nav">
+    <button class="rh-tab active" onclick="setRhTab('ranked',this)">Ranked</button>
+    <button class="rh-tab" onclick="setRhTab('leaderboard',this)">Leaderboard</button>
+    <button class="rh-tab" onclick="setRhTab('history',this)">ประวัติ</button>
+  </div>
+  <div class="rh-body">
+
+    <!-- RANKED TAB -->
+    <div id="rhtab-ranked" class="rank-hub-content">
+      <div class="rank-player-card">
+        <div class="rank-badge-lg" id="rhRankBadge">
+          <div class="rb-icon">🥉</div><div class="rb-name">BRONZE</div>
+        </div>
+        <div class="rank-player-info">
+          <div class="rank-name-row">
+            <input class="rank-name-input" id="rhNameInput" value="AbyssSlayer" maxlength="16" oninput="ranked.setName(this.value)"/>
+          </div>
+          <div class="mmr-row">
+            <div><div class="mmr-big" id="rhMmr">1200</div><div class="mmr-lbl">MMR · ELO</div></div>
+            <div><div class="mmr-big" style="font-size:17px;color:rgba(255,200,0,.65)" id="rhLp">0 LP</div><div class="mmr-lbl">LEAGUE POINTS</div></div>
+          </div>
+          <div class="lp-section">
+            <div class="lp-head"><span id="rhLpLeft">Bronze III</span><span id="rhLpRight">0 / 100 LP</span></div>
+            <div class="lp-track"><div class="lp-fill" id="rhLpFill" style="width:0%;background:var(--gold)"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="ranked-stats-grid">
+        <div class="rs-box"><div class="rs-val" id="rhWins">0</div><div class="rs-lbl">WINS</div></div>
+        <div class="rs-box"><div class="rs-val" id="rhLosses">0</div><div class="rs-lbl">LOSSES</div></div>
+        <div class="rs-box"><div class="rs-val" id="rhWr">—</div><div class="rs-lbl">WIN RATE</div></div>
+        <div class="rs-box"><div class="rs-val" id="rhStreak">0</div><div class="rs-lbl">STREAK</div></div>
+      </div>
+      <div class="tier-road">
+        <div class="tier-road-title">RANK TIERS</div>
+        <div class="tier-chips" id="rhTierChips"></div>
+      </div>
+      <div class="queue-box">
+        <div class="tier-road-title" style="margin-bottom:10px">QUEUE MODE</div>
+        <div class="queue-mode-row">
+          <button class="qmode-btn active" onclick="ranked.setMode('solo',this)">SOLO</button>
+          <button class="qmode-btn" onclick="ranked.setMode('duo',this)">DUO</button>
+          <button class="qmode-btn" onclick="ranked.setMode('team',this)">TEAM 4v4</button>
+        </div>
+        <button class="find-match-btn" id="findMatchBtn" onclick="ranked.toggleQueue()">⚔ หาคู่แข่ง</button>
+        <div class="queue-status" id="rhQueueStatus"></div>
+        <button class="ranked-back-btn" onclick="goWorldMap()">◄ กลับแผนที่</button>
+      </div>
+    </div>
+
+    <!-- LEADERBOARD TAB -->
+    <div id="rhtab-leaderboard" style="display:none;">
+      <div class="lb-wrap">
+        <div class="lb-controls">
+          <div class="lb-filters" id="lbFilters">
+            <button class="lb-filter-btn active" onclick="ranked.setLbFilter('all',this)">ทั้งหมด</button>
+            <button class="lb-filter-btn" onclick="ranked.setLbFilter('ABYSS',this)">👁 Abyss</button>
+            <button class="lb-filter-btn" onclick="ranked.setLbFilter('DIAMOND',this)">💎 Diamond</button>
+            <button class="lb-filter-btn" onclick="ranked.setLbFilter('PLATINUM',this)">🔷 Plat</button>
+            <button class="lb-filter-btn" onclick="ranked.setLbFilter('GOLD',this)">🥇 Gold</button>
+          </div>
+          <input class="lb-search" type="text" placeholder="ค้นหา..." oninput="ranked.searchLb(this.value)" />
+        </div>
+        <div class="lb-table">
+          <div class="lb-head">
+            <div class="lb-hcell">#</div>
+            <div class="lb-hcell">ผู้เล่น</div>
+            <div class="lb-hcell">Rank</div>
+            <div class="lb-hcell">MMR</div>
+            <div class="lb-hcell">W/L</div>
+            <div class="lb-hcell">WR%</div>
+          </div>
+          <div id="lbBody"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORY TAB -->
+    <div id="rhtab-history" style="display:none;">
+      <div class="hist-wrap" id="histWrap">
+        <div class="hist-empty">ยังไม่มีประวัติ — เล่น Ranked เพื่อสร้างสถิติ</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MMR RESULT OVERLAY -->
+<div id="mmrResult">
+  <div class="mmr-result-card">
+    <div class="mmr-outcome-title" id="mrTitle">VICTORY</div>
+    <div class="mmr-mode-sub" id="mrMode">SOLO RANKED</div>
+    <div class="mmr-delta-big" id="mrDelta">+22 MMR</div>
+    <div class="mmr-detail-grid" id="mrDetails"></div>
+    <div class="mmr-rankchange" id="mrRankChange"></div>
+    <button class="mmr-ok-btn" onclick="ranked.closeResult()">ตกลง</button>
+  </div>
+</div>
+
+
+<!-- ══ ESC PAUSE MENU ══ -->
+<div id="pauseMenu">
+  <div class="pm-card" id="pmCard">
+
+    <div class="pm-header">
+      <div class="pm-title">⏸ PAUSED</div>
+      <div class="pm-esc-hint">ESC</div>
+    </div>
+
+    <!-- MAIN ACTIONS -->
+    <div class="pm-section">
+      <button class="pm-btn primary-act" onclick="resumeGame()">
+        <span class="pm-icon">▶</span>เล่นต่อ<span class="pm-shortcut">ESC</span>
+      </button>
+      <button class="pm-btn" onclick="pmToggleSection('opts')">
+        <span class="pm-icon">⚙</span>ตั้งค่า<span class="pm-shortcut">→</span>
+      </button>
+      <button class="pm-btn" onclick="pmToggleSection('ctrl')">
+        <span class="pm-icon">🎮</span>การควบคุม<span class="pm-shortcut">→</span>
+      </button>
+    </div>
+
+    <!-- OPTIONS sub-panel -->
+    <div class="pm-opts-section" id="pmOptsSection">
+      <div class="pm-section-title">ตั้งค่า</div>
+      <div class="pm-option-row">
+        <span class="pm-opt-label">เสียงเกม</span>
+        <input class="pm-slider" type="range" min="0" max="100" value="80" step="1"
+          oninput="pmOpts.sfxVol=+this.value;document.getElementById('pmSfxVal').textContent=this.value+'%'"/>
+        <span class="pm-opt-val" id="pmSfxVal">80%</span>
+      </div>
+      <div class="pm-option-row">
+        <span class="pm-opt-label">เสียงเพลง</span>
+        <input class="pm-slider" type="range" min="0" max="100" value="60" step="1"
+          oninput="pmOpts.bgmVol=+this.value;document.getElementById('pmBgmVal').textContent=this.value+'%'"/>
+        <span class="pm-opt-val" id="pmBgmVal">60%</span>
+      </div>
+      <div class="pm-option-row">
+        <span class="pm-opt-label">แสดงหมายเลข DMG</span>
+        <button class="pm-toggle on" id="pmDmgToggle" onclick="pmToggleOpt('showDmg','pmDmgToggle')"></button>
+      </div>
+      <div class="pm-option-row">
+        <span class="pm-opt-label">เอฟเฟกต์อนุภาค</span>
+        <button class="pm-toggle on" id="pmFxToggle" onclick="pmToggleOpt('particles','pmFxToggle')"></button>
+      </div>
+      <div class="pm-option-row">
+        <span class="pm-opt-label">สั่น (Screenshake)</span>
+        <button class="pm-toggle on" id="pmShakeToggle" onclick="pmToggleOpt('shake','pmShakeToggle')"></button>
+      </div>
+    </div>
+
+    <!-- CONTROLS sub-panel -->
+    <div class="pm-opts-section" id="pmCtrlSection">
+      <div class="pm-section-title">การควบคุม</div>
+      <div class="pm-controls-grid">
+        <div class="pm-ctrl-row"><span class="pm-ctrl-key">WASD</span><span class="pm-ctrl-desc">เคลื่อนที่</span></div>
+        <div class="pm-ctrl-row"><span class="pm-ctrl-key">SPACE</span><span class="pm-ctrl-desc">โจมตี</span></div>
+        <div class="pm-ctrl-row"><span class="pm-ctrl-key">Q</span><span class="pm-ctrl-desc">สกิล 1</span></div>
+        <div class="pm-ctrl-row"><span class="pm-ctrl-key">W</span><span class="pm-ctrl-desc">สกิล 2</span></div>
+        <div class="pm-ctrl-row"><span class="pm-ctrl-key">E</span><span class="pm-ctrl-desc">สกิล 3</span></div>
+        <div class="pm-ctrl-row"><span class="pm-ctrl-key">R</span><span class="pm-ctrl-desc">Ultimate</span></div>
+        <div class="pm-ctrl-row"><span class="pm-ctrl-key">Click</span><span class="pm-ctrl-desc">โจมตีตำแหน่ง</span></div>
+        <div class="pm-ctrl-row"><span class="pm-ctrl-key">ESC</span><span class="pm-ctrl-desc">หยุด/เมนู</span></div>
+      </div>
+    </div>
+
+    <!-- NAVIGATION -->
+    <div class="pm-section">
+      <button class="pm-btn" onclick="pmGoMap()">
+        <span class="pm-icon">🗺</span>แผนที่โลก
+      </button>
+      <button class="pm-btn" onclick="pmGoShop()">
+        <span class="pm-icon">🛒</span>ร้านค้า
+      </button>
+      <button class="pm-btn" onclick="resumeGame();goOnlineLobby()">
+        <span class="pm-icon">🌐</span>Online Co-op<span class="pm-shortcut">LOBBY</span>
+      </button>
+    </div>
+
+    <!-- DANGER ZONE -->
+    <div class="pm-section">
+      <button class="pm-btn danger" onclick="pmToggleConfirm('main')">
+        <span class="pm-icon">🏠</span>กลับเมนูหลัก
+      </button>
+    </div>
+
+    <!-- Confirm exit dialog -->
+    <div class="pm-confirm" id="pmConfirmMain">
+      <div class="pm-confirm-text">⚠ ออกจากด่านนี้จะสูญเสียความคืบหน้า — แน่ใจหรือไม่?</div>
+      <div class="pm-confirm-btns">
+        <button class="pm-confirm-btn yes" onclick="pmConfirmExit('main')">ออก</button>
+        <button class="pm-confirm-btn no" onclick="pmToggleConfirm('main')">ยกเลิก</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ══ ONLINE LOBBY ══ -->
+<div id="onlineLobby">
+  <div class="ol-bg"></div>
+  <div class="ol-header">
+    <div class="ol-title">🌐 ONLINE CO-OP</div>
+    <div class="ol-conn-badge">
+      <div class="ol-dot" id="olDot"></div>
+      <span id="olConnLabel" style="font-family:Rajdhani;font-size:12px;color:rgba(255,255,255,.4);letter-spacing:2px">ยังไม่ได้เชื่อมต่อ</span>
+    </div>
+  </div>
+  <div class="ol-body">
+
+    <!-- LEFT: server + rooms -->
+    <div class="ol-left">
+
+      <!-- Server config -->
+      <div class="ol-card">
+        <div class="ol-card-title">⚙ เซิร์ฟเวอร์</div>
+        <div class="ol-field">
+          <div class="ol-label">WebSocket URL</div>
+          <div class="ol-input-row">
+            <input class="ol-input mono" id="olServerUrl" value="ws://localhost:2567" placeholder="ws://your-server:2567"/>
+            <button class="ol-btn primary" id="olConnectBtn" onclick="net.connect()">เชื่อมต่อ</button>
+          </div>
+        </div>
+        <div class="ol-field">
+          <div class="ol-label">ชื่อผู้เล่น</div>
+          <input class="ol-input" id="olPlayerName" value="Player1" maxlength="16"/>
+        </div>
+      </div>
+
+      <!-- Create / Join -->
+      <div class="ol-card" id="olRoomActions" style="display:none">
+        <div class="ol-card-title">🚪 ห้อง</div>
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <button class="ol-btn success ol-btn-full" onclick="net.createRoom()">+ สร้างห้องใหม่</button>
+        </div>
+        <div class="ol-field">
+          <div class="ol-label">เข้าร่วมด้วยรหัส</div>
+          <div class="ol-input-row">
+            <input class="ol-input mono" id="olJoinCode" placeholder="ABCD-1234" maxlength="9" oninput="this.value=this.value.toUpperCase()"/>
+            <button class="ol-btn primary" onclick="net.joinRoom(document.getElementById('olJoinCode').value)">เข้าร่วม</button>
+          </div>
+        </div>
+        <div class="ol-card-title" style="margin-top:12px;">ห้องที่มีอยู่</div>
+        <div id="olRoomList" class="ol-room-list">
+          <div class="ol-empty-rooms">ไม่มีห้องที่เปิดอยู่</div>
+        </div>
+      </div>
+
+      <!-- Log -->
+      <div class="ol-card">
+        <div class="ol-card-title">📋 LOG</div>
+        <div class="ol-log" id="olLog"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: room detail + players -->
+    <div class="ol-right">
+      <div class="ol-card-title">🎮 ROOM</div>
+      <div id="olRoomPanel">
+        <div style="font-family:Rajdhani;font-size:13px;color:rgba(255,255,255,.25);letter-spacing:1px;padding:8px 0;">
+          สร้างหรือเข้าร่วมห้องก่อน
+        </div>
+      </div>
+      <!-- Back to menu -->
+      <div style="margin-top:auto;padding-top:12px;">
+        <button class="ol-btn muted" style="width:100%;padding:11px;" onclick="net.disconnect();goMainMenu()">◄ กลับเมนู</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Net status toast -->
+<div class="net-toast" id="netToast"></div>
+
+<!-- Ping HUD badge -->
+<div class="hud-ping" id="hudPing">— ms</div>
+
+<div id="floatContainer"></div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  DATA
+// ═══════════════════════════════════════════════
+const CHARS=[
+  {name:'AEGIS',class:'WARRIOR',icon:'⚔',color:'#FF6644',skills:['⚡Smash','🛡Block','🌊Wave Slash','💥Rage'],stats:{str:9,agi:4,int:2,hp:150,mp:60}},
+  {name:'LYRA', class:'MAGE',   icon:'🔮',color:'#9B59FF',skills:['🔥Fireball','❄Blizzard','⚡Chain Lgt','🌀Black Hole'],stats:{str:3,agi:5,int:10,hp:80,mp:150}},
+  {name:'KIRA', class:'ASSASSIN',icon:'🗡',color:'#00FF88',skills:['🌪Blink','☠Poison','👁Shadow','💀Oneshot'],stats:{str:7,agi:10,int:3,hp:90,mp:80}},
+  {name:'RAEL', class:'ARCHER', icon:'🏹',color:'#00BFFF',skills:['🎯Multi','🔥FireArrow','🌪Tornado','💣BombRain'],stats:{str:5,agi:8,int:6,hp:100,mp:100}},
+];
+
+const STAGES=[
+  {id:0,name:'Cursed Forest',icon:'🌲',waves:3,difficulty:'EASY',  color:'rgba(0,120,60,.05)',  reward:{gold:80,xp:50},  boss:null,       unlocks:[1,2]},
+  {id:1,name:'Dark Swamp',   icon:'🌿',waves:4,difficulty:'EASY',  color:'rgba(0,80,40,.05)',   reward:{gold:120,xp:80}, boss:null,       unlocks:[3]},
+  {id:2,name:'Ruined Tower', icon:'🏰',waves:4,difficulty:'NORMAL',color:'rgba(80,60,20,.05)',  reward:{gold:150,xp:100},boss:null,       unlocks:[4]},
+  {id:3,name:'Inferno Cave', icon:'🌋',waves:5,difficulty:'NORMAL',color:'rgba(120,40,0,.05)',  reward:{gold:200,xp:140},boss:null,       unlocks:[5]},
+  {id:4,name:'Frozen Peak',  icon:'❄',waves:5,difficulty:'HARD',   color:'rgba(0,80,120,.05)',  reward:{gold:220,xp:160},boss:null,       unlocks:[6]},
+  {id:5,name:'Void Temple',  icon:'🔮',waves:6,difficulty:'HARD',   color:'rgba(80,0,120,.05)', reward:{gold:280,xp:200},boss:{name:'VOID SENTINEL',icon:'👹',hp:800},unlocks:[7]},
+  {id:6,name:'Thunder Keep', icon:'⚡',waves:6,difficulty:'ELITE',  color:'rgba(80,80,0,.05)',   reward:{gold:350,xp:250},boss:null,       unlocks:[8]},
+  {id:7,name:'Demon Citadel',icon:'💀',waves:7,difficulty:'ELITE',  color:'rgba(100,0,0,.05)',   reward:{gold:400,xp:300},boss:{name:'DEMON LORD',icon:'😈',hp:1500},unlocks:[9]},
+  {id:8,name:'Sky Fortress', icon:'🏯',waves:7,difficulty:'ELITE',  color:'rgba(40,40,80,.05)',  reward:{gold:450,xp:350},boss:null,       unlocks:[9]},
+  {id:9,name:'ABYSS CORE',   icon:'🌑',waves:8,difficulty:'ABYSS',  color:'rgba(60,0,80,.05)',   reward:{gold:600,xp:500},boss:{name:'THE ABYSS LORD',icon:'🌑',hp:3000},unlocks:[]},
+];
+
+const SHOP_ITEMS={
+  weapons:[
+    {id:'w1',icon:'⚔',name:'Iron Sword',desc:'เพิ่มพลังโจมตี +5',stat:'STR +5',cost:50,maxLv:5,effect:p=>{p.char.stats.str+=5;}},
+    {id:'w2',icon:'🗡',name:'Shadow Blade',desc:'เพิ่ม Crit Rate +5%',stat:'CRIT +5%',cost:80,maxLv:4,effect:p=>{p.critBonus=(p.critBonus||0)+.05;}},
+    {id:'w3',icon:'🔱',name:'Demon Trident',desc:'โจมตี 3 ทิศ',stat:'MULTI ATK',cost:150,maxLv:3,effect:p=>{p.multiAtk=(p.multiAtk||0)+1;}},
+    {id:'w4',icon:'⚡',name:'Thunder Staff',desc:'โจมตีมีสายฟ้า',stat:'STR+8 INT+4',cost:200,maxLv:3,effect:p=>{p.char.stats.str+=8;p.char.stats.int+=4;}},
+  ],
+  armor:[
+    {id:'a1',icon:'🛡',name:'Leather Armor',desc:'เพิ่ม HP สูงสุด +30',stat:'HP +30',cost:60,maxLv:5,effect:p=>{p.hpMax+=30;p.hp=Math.min(p.hp+30,p.hpMax);}},
+    {id:'a2',icon:'🧥',name:'Shadow Cloak',desc:'เพิ่มความเร็ว +10',stat:'SPD +10',cost:90,maxLv:4,effect:p=>{p.speed+=10;}},
+    {id:'a3',icon:'💎',name:'Crystal Shield',desc:'ลดดาเมจรับ 10%',stat:'DEF +10%',cost:180,maxLv:3,effect:p=>{p.damageReduction=(p.damageReduction||0)+.1;}},
+    {id:'a4',icon:'👑',name:'Dragon Armor',desc:'HP+50, ทุกสถานะ +3',stat:'ALL STATS',cost:250,maxLv:3,effect:p=>{p.hpMax+=50;p.hp=Math.min(p.hp+50,p.hpMax);p.char.stats.str+=3;p.char.stats.agi+=3;p.char.stats.int+=3;}},
+  ],
+  magic:[
+    {id:'m1',icon:'🔮',name:'Mana Crystal',desc:'เพิ่ม MP สูงสุด +30',stat:'MP +30',cost:55,maxLv:5,effect:p=>{p.mpMax+=30;p.mp=Math.min(p.mp+30,p.mpMax);}},
+    {id:'m2',icon:'🌟',name:'Arcane Gem',desc:'เพิ่มพลังสกิล +20%',stat:'SKILL PWR +20%',cost:120,maxLv:4,effect:p=>{p.skillPower=(p.skillPower||1)+.2;}},
+    {id:'m3',icon:'❄',name:'Frost Rune',desc:'ศัตรูช้าลงเมื่อโดนตี',stat:'SLOW',cost:160,maxLv:3,effect:p=>{p.hasFrost=true;}},
+    {id:'m4',icon:'🌀',name:'Void Essence',desc:'ลด Cooldown 15%',stat:'CD -15%',cost:220,maxLv:3,effect:p=>{p.cdReduction=(p.cdReduction||1)*.85;}},
+  ],
+  skills:[
+    {id:'s1',icon:'⚡',name:'Skill Boost I',desc:'ลด CD สกิล 1 ลง 20%',stat:'CD Q -20%',cost:100,maxLv:3,effect:p=>{p.skillCooldownMax[0]=Math.floor(p.skillCooldownMax[0]*.8);}},
+    {id:'s2',icon:'💥',name:'Skill Boost II',desc:'ลด CD สกิล 2 ลง 20%',stat:'CD W -20%',cost:120,maxLv:3,effect:p=>{p.skillCooldownMax[1]=Math.floor(p.skillCooldownMax[1]*.8);}},
+    {id:'s3',icon:'🌊',name:'Skill Boost III',desc:'ลด CD สกิล 3 ลง 25%',stat:'CD E -25%',cost:150,maxLv:3,effect:p=>{p.skillCooldownMax[2]=Math.floor(p.skillCooldownMax[2]*.75);}},
+    {id:'s4',icon:'🔥',name:'Ultimate Boost',desc:'ลด CD Ultimate 30%',stat:'CD R -30%',cost:300,maxLv:2,effect:p=>{p.skillCooldownMax[3]=Math.floor(p.skillCooldownMax[3]*.7);}},
+  ],
+  consumables:[
+    {id:'c1',icon:'🧪',name:'HP Potion',desc:'ฟื้นฟู HP ทั้งหมด',stat:'HP FULL',cost:40,maxLv:99,effect:p=>{p.hp=p.hpMax;}},
+    {id:'c2',icon:'💧',name:'MP Potion',desc:'ฟื้นฟู MP ทั้งหมด',stat:'MP FULL',cost:35,maxLv:99,effect:p=>{p.mp=p.mpMax;}},
+    {id:'c3',icon:'🌟',name:'Elixir',desc:'ฟื้นฟูทั้ง HP และ MP',stat:'FULL RESTORE',cost:70,maxLv:99,effect:p=>{p.hp=p.hpMax;p.mp=p.mpMax;}},
+    {id:'c4',icon:'💪',name:'Power Drug',desc:'STR+10 ชั่วคราว 60วิ',stat:'TEMP STR+10',cost:90,maxLv:99,effect:p=>{p.char.stats.str+=10;setTimeout(()=>{if(p)p.char.stats.str-=10;},60000);}},
+  ],
+};
+
+// ═══════════════════════════════════════════════
+//  GLOBAL STATE
+// ═══════════════════════════════════════════════
+let numPlayers=1;
+let isRankedMatch=false;
+let selectedChars=[0,1,2,3];
+let globalGold=200;
+let stageStates=STAGES.map((s,i)=>({id:i,unlocked:i===0,completed:false,stars:0,bestKills:0}));
+let currentStageId=0;
+let shopReturnTarget='worldMap';
+let game=null;
+let shopCat='weapons';
+let shopPlayerId=0;
+let gamePlayersRef=null; // reference to game players for shop upgrades
+
+// Per-player upgrade purchase tracking
+let playerUpgrades=[{},{},{},{}]; // playerUpgrades[playerId][itemId] = level purchased
+
+function setPlayers(n,btn){
+  numPlayers=n;
+  document.querySelectorAll('.pcount-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ── NAVIGATION ──
+function goMainMenu(){
+  hideAll();
+  document.getElementById('mainMenu').style.display='flex';
+  if(game){game.stop();game=null;}
+  document.getElementById('gameCanvas').style.display='none';
+  document.getElementById('hud').style.display='none';
+  initStars();
+}
+function goCharSelect(){
+  hideAll();
+  document.getElementById('charSelect').style.display='flex';
+  renderCharSelect();
+}
+function goWorldMap(){
+  hideAll();
+  document.getElementById('worldMap').style.display='flex';
+  if(game){game.stop();game=null;}
+  document.getElementById('gameCanvas').style.display='none';
+  document.getElementById('hud').style.display='none';
+  renderWorldMap();
+}
+function goShop(){shopReturnTarget='mainMenu';openShop();}
+function goShopFromMap(){shopReturnTarget='worldMap';openShop();}
+function goShopFromClear(){shopReturnTarget='worldMap';hideAll();document.getElementById('stageClear').style.display='none';openShop();}
+function closeShop(){
+  document.getElementById('shop').style.display='none';
+  if(shopReturnTarget==='worldMap')goWorldMap();
+  else goMainMenu();
+}
+function goWorldMapFromClear(){document.getElementById('stageClear').style.display='none';goWorldMap();}
+function goNextStage(){
+  document.getElementById('stageClear').style.display='none';
+  const next=STAGES.find(s=>stageStates[s.id].unlocked&&!stageStates[s.id].completed&&s.id>currentStageId);
+  if(next){currentStageId=next.id;launchStage();}
+  else goWorldMap();
+}
+function retryStage(){document.getElementById('gameOver').style.display='none';launchStage();}
+function hideAll(){
+  ['loading','mainMenu','charSelect','worldMap','shop','stageClear','gameOver','rankedHub','onlineLobby'].forEach(id=>{
+    const el=document.getElementById(id);if(el)el.style.display='none';
+  });
+}
+
+// ── CHAR SELECT ──
+function renderCharSelect(){
+  const slots=document.getElementById('csSlots');slots.innerHTML='';
+  for(let i=0;i<4;i++){
+    const isActive=i<numPlayers;
+    const c=CHARS[selectedChars[i]||i];
+    const div=document.createElement('div');
+    div.className='cs-slot'+(isActive?' selected':' empty');
+    if(isActive)div.onclick=()=>cycleChar(i);
+    div.innerHTML=`
+      <div class="slot-header">
+        <span class="slot-num">P${i+1}</span>
+        <span class="slot-status ${i===0?'human':'ai'}">${i===0?'HUMAN':'CPU'}</span>
+      </div>
+      <div class="char-display">
+        <div class="char-icon" style="background:${c.color}22;color:${c.color}">${c.icon}</div>
+        <div class="char-name">${c.name}</div>
+        <div class="char-class">${c.class}</div>
+        <div class="char-stats">
+          ${[['STR',c.stats.str],['AGI',c.stats.agi],['INT',c.stats.int]].map(([k,v])=>
+            `<div class="stat-row"><span class="stat-label">${k}</span><div class="stat-bar-bg"><div class="stat-bar" style="width:${v*10}%;background:${c.color}aa"></div></div></div>`
+          ).join('')}
+        </div>
+        <div class="char-skills-preview">${c.skills.map(s=>`<span class="skill-tag">${s}</span>`).join('')}</div>
+      </div>`;
+    slots.appendChild(div);
+  }
+}
+function cycleChar(slot){selectedChars[slot]=(selectedChars[slot]+1)%CHARS.length;renderCharSelect();}
+
+// ── WORLD MAP ──
+function renderWorldMap(){
+  document.getElementById('wmGoldDisplay').textContent=globalGold;
+  const grid=document.getElementById('stagesGrid');grid.innerHTML='';
+  const diffColors={EASY:'#00ff88',NORMAL:'#ffaa00',HARD:'#ff6644',ELITE:'#ff3355',ABYSS:'#aa00ff'};
+  STAGES.forEach(s=>{
+    const ss=stageStates[s.id];
+    const card=document.createElement('div');
+    let cls='stage-card';
+    if(!ss.unlocked)cls+=' locked';
+    if(ss.completed)cls+=' completed';
+    if(s.id===currentStageId)cls+=' selected';
+    if(s.boss)cls+=' boss-stage';
+    card.className=cls;
+    card.style.setProperty('--stage-color',s.color);
+    if(ss.unlocked)card.onclick=()=>selectStage(s.id);
+    const stars='⭐'.repeat(ss.stars)+'☆'.repeat(3-ss.stars);
+    card.innerHTML=`
+      <div class="stage-num">STAGE ${s.id+1}</div>
+      <div class="stage-icon">${s.icon}</div>
+      <div class="stage-name">${s.name}</div>
+      <div class="stage-info" style="color:${diffColors[s.difficulty]}">${s.difficulty}</div>
+      <div class="stage-info">${s.waves} Waves${s.boss?` + BOSS`:''}</div>
+      <div class="stage-stars"><span style="font-size:13px">${stars}</span></div>
+      ${!ss.unlocked?'<div class="stage-badge">🔒</div>':''}
+      ${ss.completed?'<div class="stage-badge">✅</div>':''}
+      ${s.boss&&!ss.completed&&ss.unlocked?'<div class="stage-badge" style="color:#ff3355">👑</div>':''}`;
+    grid.appendChild(card);
+  });
+  // Party summary
+  const ps=document.getElementById('partySummary');ps.innerHTML='';
+  for(let i=0;i<numPlayers;i++){
+    const c=CHARS[selectedChars[i]];
+    ps.innerHTML+=`
+      <div class="char-summary">
+        <div class="cs-avatar" style="background:${c.color}22;color:${c.color}">${c.icon}</div>
+        <div class="cs-info">
+          <div class="cs-name" style="color:${c.color}">${c.name}</div>
+          <div class="cs-level">${c.class} · P${i+1}</div>
+        </div>
+      </div>`;
+  }
+  selectStage(currentStageId);
+}
+function selectStage(id){
+  currentStageId=id;
+  document.querySelectorAll('.stage-card').forEach((c,i)=>c.classList.toggle('selected',i===id));
+  const s=STAGES[id];const ss=stageStates[id];
+  const diffColors={EASY:'#00ff88',NORMAL:'#ffaa00',HARD:'#ff6644',ELITE:'#ff3355',ABYSS:'#aa00ff'};
+  document.getElementById('stageDetail').innerHTML=`
+    <div style="font-size:20px;margin-bottom:6px">${s.icon} ${s.name}</div>
+    <div style="color:${diffColors[s.difficulty]};margin-bottom:4px">${s.difficulty}</div>
+    <div style="margin-bottom:4px">${s.waves} Waves${s.boss?` + 👑 ${s.boss.name}`:''}</div>
+    <div style="color:var(--gold)">💰 ${s.reward.gold} Gold</div>
+    ${!ss.unlocked?'<div style="color:#ff3355;margin-top:8px">🔒 ยังไม่ได้ปลดล็อก</div>':''}
+    ${ss.completed?'<div style="color:#00ff88;margin-top:8px">✅ ผ่านแล้ว</div>':''}`;
+}
+function launchStage(){
+  const ss=stageStates[currentStageId];
+  if(!ss.unlocked){alert('ด่านนี้ยังไม่ได้ปลดล็อก!');return;}
+  hideAll();
+  document.getElementById('gameCanvas').style.display='block';
+  document.getElementById('hud').style.display='block';
+  if(game)game.stop();
+  game=new Game(STAGES[currentStageId]);
+  gamePlayersRef=null;
+  game.start();
+}
+
+// ── SHOP ──
+function openShop(){
+  document.getElementById('shop').style.display='flex';
+  document.getElementById('shopGoldDisplay').textContent=globalGold;
+  renderShopPlayerSelect();
+  renderShopItems();
+}
+function renderShopPlayerSelect(){
+  const el=document.getElementById('shopPlayerSelect');el.innerHTML='';
+  for(let i=0;i<numPlayers;i++){
+    const c=CHARS[selectedChars[i]];
+    const btn=document.createElement('button');
+    btn.className='sp-btn'+(i===shopPlayerId?' active':'');
+    btn.textContent=`${c.icon} ${c.name}`;
+    btn.onclick=(()=>{const id=i;return()=>{shopPlayerId=id;renderShopPlayerSelect();renderShopItems();}})();
+    el.appendChild(btn);
+  }
+}
+function setShopCat(cat,btn){
+  shopCat=cat;
+  document.querySelectorAll('.shop-cat').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderShopItems();
+}
+function renderShopItems(){
+  document.getElementById('shopGoldDisplay').textContent=globalGold;
+  const grid=document.getElementById('shopItemsGrid');grid.innerHTML='';
+  const items=SHOP_ITEMS[shopCat]||[];
+  const upgrades=playerUpgrades[shopPlayerId]||{};
+  items.forEach(item=>{
+    const lv=upgrades[item.id]||0;
+    const isMaxed=lv>=item.maxLv;
+    const canAfford=globalGold>=item.cost;
+    const div=document.createElement('div');
+    div.className='shop-item'+(isMaxed?' maxed':canAfford?'':' cant-afford');
+    div.innerHTML=`
+      <div class="item-icon">${item.icon}</div>
+      <div class="item-name">${item.name}</div>
+      <div class="item-desc">${item.desc}</div>
+      ${item.maxLv<99?`
+      <div class="item-level-bar">
+        <div style="font-family:Rajdhani;font-size:10px;color:rgba(255,255,255,.4);letter-spacing:2px">LV ${lv}/${item.maxLv}</div>
+        <div class="item-level-dots">${Array.from({length:item.maxLv},(_,i)=>`<div class="item-dot${i<lv?' filled':''}"></div>`).join('')}</div>
+      </div>`:''}
+      ${isMaxed?`<div class="item-badge maxed">MAX</div>`:''}
+      ${lv===0&&!isMaxed?`<div class="item-badge new">NEW</div>`:''}
+      <div class="item-cost">💰 ${item.cost}<span style="font-size:11px;color:rgba(255,255,255,.3);margin-left:4px">${item.stat}</span></div>`;
+    if(!isMaxed&&canAfford)div.onclick=()=>buyItem(item,shopPlayerId);
+    grid.appendChild(div);
+  });
+}
+function buyItem(item,playerId){
+  if(globalGold<item.cost){alert('ทองไม่พอ!');return;}
+  globalGold-=item.cost;
+  playerUpgrades[playerId][item.id]=(playerUpgrades[playerId][item.id]||0)+1;
+  // Apply to live player if game running
+  if(game&&game.players){
+    const p=game.players[playerId];
+    if(p&&!p.dead)item.effect(p);
+  } else {
+    // store pending effects — applied when game starts
+    if(!window.pendingEffects)window.pendingEffects=[[],[],[],[]];
+    window.pendingEffects[playerId]=window.pendingEffects[playerId]||[];
+    window.pendingEffects[playerId].push(item.effect);
+  }
+  // floating feedback
+  const grid=document.getElementById('shopItemsGrid');
+  const flash=document.createElement('div');
+  flash.style.cssText='position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font-family:Cinzel Decorative;font-size:24px;color:#FFD700;pointer-events:none;z-index:999;animation:floatUp 1s ease forwards;';
+  flash.textContent=`✅ ซื้อแล้ว!`;
+  document.body.appendChild(flash);
+  setTimeout(()=>flash.remove(),1000);
+  renderShopItems();
+}
+
+// ── STAGE CLEAR ──
+function showStageClear(kills,waves){
+  if(isRankedMatch){
+    const alivePlayers=game?game.players.filter(p=>!p.dead).length:1;
+    ranked.processResult(true,kills,waves,currentStageId);
+    // Also update stage state normally
+    const stage=STAGES[currentStageId];const ss=stageStates[currentStageId];
+    const stars=alivePlayers===numPlayers?3:alivePlayers>0?2:1;
+    ss.stars=Math.max(ss.stars,stars);ss.completed=true;
+    globalGold+=stage.reward.gold+kills*2;
+    stage.unlocks.forEach(id=>{stageStates[id].unlocked=true;});
+    return;
+  }
+  const stage=STAGES[currentStageId];
+  const ss=stageStates[currentStageId];
+  // Stars: 3=full waves no deaths, 2=normal, 1=barely survived
+  const alivePlayers=game?game.players.filter(p=>!p.dead).length:1;
+  const stars=alivePlayers===numPlayers?3:alivePlayers>0?2:1;
+  ss.stars=Math.max(ss.stars,stars);
+  ss.completed=true;
+  // Gold reward
+  const goldReward=stage.reward.gold+kills*2;
+  globalGold+=goldReward;
+  // Unlock next stages
+  stage.unlocks.forEach(id=>{stageStates[id].unlocked=true;});
+  document.getElementById('scGold').textContent=goldReward;
+  document.getElementById('scKills').textContent=kills;
+  document.getElementById('scWaves').textContent=waves;
+  document.getElementById('scStars').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+  // Next button visibility
+  const hasNext=STAGES.some(s=>stageStates[s.id].unlocked&&s.id>currentStageId);
+  document.getElementById('scNextBtn').style.display=hasNext?'':'none';
+  document.getElementById('stageClear').style.display='flex';
+}
+
+// ═══════════════════════════════════════════════
+//  GAME ENGINE
+// ═══════════════════════════════════════════════
+class Game{
+  constructor(stageData){
+    this.stageData=stageData;
+    this.canvas=document.getElementById('gameCanvas');
+    this.ctx=this.canvas.getContext('2d');
+    this.canvas.width=window.innerWidth;
+    this.canvas.height=window.innerHeight;
+    this.W=this.canvas.width;this.H=this.canvas.height;
+    this.particles=[];this.projectiles=[];this.enemies=[];this.effects=[];
+    this.wave=1;this.totalWaves=stageData.waves;this.kills=0;this.gold=0;
+    this.combo=0;this.comboTimer=0;this.running=false;this.keys={};
+    this.waveActive=false;this.waveDelay=120;
+    this.paused=false;
+    this.bossSpawned=false;this.boss=null;
+    this.players=this.createPlayers();
+    gamePlayersRef=this.players;
+    this.applyPendingEffects();
+    this.setupInput();this.setupHUD();
+    this.minimapCtx=document.getElementById('minimapCanvas').getContext('2d');
+    document.getElementById('stageInfoHud').textContent=`${stageData.icon} ${stageData.name}`;
+    if(isRankedMatch){const t=getTier(ranked.mmr);const dv=getDiv(ranked.mmr);const rb=document.getElementById('hudRankBadge');if(rb){rb.innerHTML=`<div class="hud-rank-icon">${t.icon}</div><div class="hud-rank-name" style="color:${t.color}">${t.name}${dv?' '+dv:''} · ${ranked.mmr} MMR</div>`;}}
+    document.getElementById('bossHpBar').style.display='none';
+  }
+  applyPendingEffects(){
+    if(!window.pendingEffects)return;
+    this.players.forEach((p,i)=>{
+      (window.pendingEffects[i]||[]).forEach(fn=>fn(p));
+    });
+    window.pendingEffects=[[],[],[],[]];
+  }
+  createPlayers(){
+    const cx=this.W/2,cy=this.H/2;
+    const offs=[{x:-60,y:0},{x:60,y:0},{x:0,y:-60},{x:0,y:60}];
+    return selectedChars.slice(0,numPlayers).map((ci,i)=>{
+      const c=CHARS[ci];
+      const hpMax=c.stats.hp+20;const mpMax=c.stats.mp;
+      return{
+        id:i,char:{...c,stats:{...c.stats}},
+        x:cx+(offs[i]?.x||0),y:cy+(offs[i]?.y||0),
+        vx:0,vy:0,speed:c.stats.agi*20+120,
+        hp:hpMax,hpMax,mp:mpMax,mpMax,
+        xp:0,xpMax:100,level:1,
+        isHuman:i===0,
+        cooldowns:[0,0,0,0],
+        skillCooldownMax:[800,2000,3500,8000],
+        invincible:0,radius:14,
+        aiTimer:0,aiTimer2:60,
+        skills:c.skills,color:c.color,
+        attackTimer:0,dead:false,facingAngle:0,
+        critBonus:0,multiAtk:0,skillPower:1,
+        damageReduction:0,cdReduction:1,hasFrost:false,
+      };
+    });
+  }
+  setupInput(){
+    this._keydown=e=>{if(e.code==='Escape')return;this.keys[e.code]=true;this.handleSkillKey(e.code);e.preventDefault&&['Space','KeyQ','KeyW','KeyE','KeyR'].includes(e.code)&&e.preventDefault();};
+    this._keyup=e=>{delete this.keys[e.code];};
+    this._click=e=>{
+      if(!this.waveActive||this.paused)return;
+      const p=this.players[0];if(!p||p.dead)return;
+      this.attackAction(p,Math.atan2(e.clientY-p.y,e.clientX-p.x));
+    };
+    window.addEventListener('keydown',this._keydown);
+    window.addEventListener('keyup',this._keyup);
+    this.canvas.addEventListener('click',this._click);
+  }
+  handleSkillKey(code){
+    const p=this.players[0];if(!p||p.dead)return;
+    const m={KeyQ:0,KeyW:1,KeyE:2,KeyR:3};
+    if(code in m)this.useSkill(p,m[code]);
+    if(code==='Space'){
+      const ne=this.allEnemies().sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+      this.attackAction(p,ne?Math.atan2(ne.y-p.y,ne.x-p.x):p.facingAngle);
+    }
+  }
+  allEnemies(){return[...this.enemies,...(this.boss&&!this.boss.dead?[this.boss]:[])];}
+  setupHUD(){
+    const sb=document.getElementById('skillBar');sb.innerHTML='';
+    const p=this.players[0];if(!p)return;
+    p.skills.forEach((s,i)=>{
+      const keys=['Q','W','E','R'];
+      const d=document.createElement('div');
+      d.className='skill-slot';d.id=`sk_${i}`;
+      d.innerHTML=`<span class="sk-icon">${s.split(' ')[0]||s[0]}</span><span class="sk-key">${keys[i]}</span><div class="sk-cd hidden" id="skcd_${i}"></div>`;
+      d.onclick=()=>this.useSkill(p,i);
+      sb.appendChild(d);
+    });
+  }
+  updateHUD(){
+    document.getElementById('waveInfo').textContent=this.boss&&!this.boss.dead?`👑 BOSS FIGHT`:`WAVE ${this.wave}/${this.totalWaves}`;
+    document.getElementById('enemyCount').textContent=`ENEMIES: ${this.enemies.filter(e=>!e.dead).length}`;
+    document.getElementById('goldDisplay').textContent=this.gold;
+    const left=document.getElementById('hudLeft'),right=document.getElementById('hudRight');
+    if(!left||!right)return;
+    left.innerHTML='';right.innerHTML='';
+    this.players.forEach((p,i)=>{
+      const div=document.createElement('div');
+      div.className='player-hud'+(i>=2?' right':'');
+      div.innerHTML=`
+        <div class="phud-name" style="color:${p.char.color}">${p.char.name} <small style="color:rgba(255,255,255,.35);font-size:10px">LV${p.level}</small></div>
+        <div class="hud-bar"><div class="hud-bar-fill hp-fill" style="width:${Math.max(0,p.hp/p.hpMax*100)}%"></div></div>
+        <div class="hud-bar"><div class="hud-bar-fill mp-fill" style="width:${p.mp/p.mpMax*100}%"></div></div>
+        <div class="hud-bar"><div class="hud-bar-fill xp-fill" style="width:${p.xp/p.xpMax*100}%"></div></div>`;
+      if(i<2)left.appendChild(div);else right.appendChild(div);
+    });
+    const p=this.players[0];if(!p)return;
+    p.cooldowns.forEach((cd,i)=>{
+      const el=document.getElementById(`skcd_${i}`);if(!el)return;
+      if(cd>0){el.classList.remove('hidden');el.textContent=Math.ceil(cd/60);}
+      else el.classList.add('hidden');
+    });
+    // Boss HP
+    if(this.boss&&!this.boss.dead){
+      document.getElementById('bossHpBar').style.display='block';
+      document.getElementById('bossHpLabel').textContent=`👑 ${this.boss.name||'BOSS'}`;
+      document.getElementById('bossHpFill').style.width=`${Math.max(0,this.boss.hp/this.boss.hpMax*100)}%`;
+    }else document.getElementById('bossHpBar').style.display='none';
+  }
+  // ── WAVE / BOSS LOGIC ──
+  spawnWave(){
+    this.waveActive=true;
+    document.getElementById('lootPanel').style.display='none';
+    const wave=this.wave,stage=this.stageData;
+    const isBossWave=wave>this.totalWaves&&stage.boss&&!this.bossSpawned;
+    if(isBossWave){
+      this.spawnBoss();
+    } else {
+      const count=4+wave*2+(numPlayers-1)*2;
+      for(let i=0;i<count;i++){
+        setTimeout(()=>{
+          if(!this.running)return;
+          const p=this.players.find(pl=>!pl.dead)||{x:this.W/2,y:this.H/2};
+          const ang=Math.random()*Math.PI*2,r=320+Math.random()*120;
+          const types=['grunt','archer','mage','tank','elite'];
+          let type='grunt';
+          if(wave>2&&Math.random()<.2)type='archer';
+          if(wave>3&&Math.random()<.15)type='mage';
+          if(wave>4&&Math.random()<.1)type='tank';
+          if(wave>5&&Math.random()<.06)type='elite';
+          this.spawnEnemy(p.x+Math.cos(ang)*r,p.y+Math.sin(ang)*r,type,wave);
+        },i*250);
+      }
+      this.showWaveBanner(`WAVE ${wave}/${this.totalWaves}`,'BEGIN');
+    }
+  }
+  spawnBoss(){
+    this.bossSpawned=true;
+    const bd=this.stageData.boss;
+    const p=this.players.find(pl=>!pl.dead)||{x:this.W/2,y:this.H/2};
+    const hpMul=1+numPlayers*.3;
+    this.boss={
+      x:p.x+400,y:p.y,vx:0,vy:0,
+      name:bd.name,icon:bd.icon,
+      hp:Math.floor(bd.hp*hpMul),hpMax:Math.floor(bd.hp*hpMul),
+      spd:60,dmg:25,radius:36,
+      dead:false,hitFlash:0,invincible:0,
+      type:'boss',color:'#ff1144',
+      castTimer:0,phase:1,
+    };
+    document.getElementById('bossHpBar').style.display='block';
+    this.showWaveBanner(`👑 ${bd.name}`,'BOSS FIGHT');
+    this.spawnExplosion(this.boss.x,this.boss.y,'#ff1144',50);
+    // Shake canvas briefly
+    this.canvas.style.animation='bossShake .3s ease';
+    setTimeout(()=>{this.canvas.style.animation='';},300);
+  }
+  spawnEnemy(x,y,type,wave){
+    const defs={
+      grunt:{icon:'👹',hp:35+wave*7, spd:85+wave*4, dmg:7+wave*2,  xp:12,gold:4, color:'#ff4444',radius:13},
+      archer:{icon:'🏹',hp:22+wave*5, spd:55,         dmg:10+wave*3, xp:18,gold:7, color:'#ff8844',radius:11,ranged:true,range:240},
+      mage:  {icon:'🧙',hp:26+wave*6, spd:50,         dmg:16+wave*4, xp:26,gold:10,color:'#aa44ff',radius:12,ranged:true,range:280,castTimer:0},
+      tank:  {icon:'🗿',hp:100+wave*18,spd:40,         dmg:18+wave*5, xp:45,gold:18,color:'#885533',radius:20},
+      elite: {icon:'💀',hp:70+wave*12, spd:95+wave*7, dmg:15+wave*4, xp:70,gold:30,color:'#ff2266',radius:15},
+    };
+    const d={...defs[type]};
+    this.enemies.push({...d,x,y,vx:0,vy:0,type,dead:false,hpMax:d.hp,invincible:0,hitFlash:0});
+  }
+  showWaveBanner(num,label){
+    const b=document.getElementById('waveBanner');
+    document.getElementById('waveBannerNum').textContent=num;
+    document.getElementById('waveBannerLabel').textContent=label;
+    b.style.display='block';
+    setTimeout(()=>{b.style.display='none';},2200);
+  }
+  // ── COMBAT ──
+  attackAction(p,ang){
+    if(p.attackTimer>0)return;
+    p.attackTimer=14;
+    const attacks=1+(p.multiAtk||0);
+    const ne=this.allEnemies().filter(e=>!e.dead).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
+    for(let a=0;a<attacks;a++){
+      const spreadAng=ang+(a-(attacks-1)/2)*.3;
+      const closest=ne[a]||ne[0];
+      const d=closest?Math.hypot(closest.x-p.x,closest.y-p.y):999;
+      const dmg=Math.floor((p.char.stats.str*4+8)*(1+p.level*.1));
+      const crit=Math.random()<(.1+(p.char.stats.agi*.018)+(p.critBonus||0));
+      const fd=crit?Math.floor(dmg*2.2):dmg;
+      if(closest&&d<180){this.dealDamage(closest,fd,crit,p);this.spawnSlash(p,closest);}
+      else this.fireProjectile(p,spreadAng,dmg,crit);
+    }
+  }
+  fireProjectile(p,ang,dmg,crit){
+    this.projectiles.push({x:p.x,y:p.y,vx:Math.cos(ang)*420,vy:Math.sin(ang)*420,dmg,crit,owner:p,life:55,radius:5,color:p.char.color,trail:[]});
+  }
+  dealDamage(e,dmg,crit,attacker){
+    if(e.dead||e.invincible>0)return;
+    const reduced=Math.max(1,Math.floor(dmg*(1-(e.type==='boss'?.1:0))));
+    e.hp-=reduced;e.hitFlash=8;
+    if(attacker.hasFrost&&Math.random()<.3)e.spd=Math.max(20,(e.spd||80)*.6);
+    this.spawnFloat(e.x,e.y+(Math.random()-.5)*18,crit?`💥${reduced}`:`${reduced}`,crit?'crit':'dmg');
+    this.combo++;this.comboTimer=180;this.updateComboDisplay();
+    if(e.hp<=0){
+      e.dead=true;
+      this.kills++;this.gold+=e.gold||0;
+      if(attacker){attacker.xp+=e.xp||10;this.checkLevelUp(attacker);}
+      this.spawnFloat(e.x,e.y-22,`+${e.xp||10}XP`,'exp');
+      this.spawnFloat(e.x+18,e.y-8,`+${e.gold||0}💰`,'gold');
+      this.spawnExplosion(e.x,e.y,e.color||'#ff4444',e.type==='boss'?60:16);
+      if(e.type==='boss'){this.boss=null;this.checkStageComplete();}
+      else this.checkWaveComplete();
+    }
+  }
+  checkLevelUp(p){
+    if(p.xp>=p.xpMax){
+      p.xp-=p.xpMax;p.xpMax=Math.floor(p.xpMax*1.4);p.level++;
+      p.hpMax+=15;p.hp=Math.min(p.hp+35,p.hpMax);p.speed+=4;
+      this.spawnFloat(p.x,p.y-44,'LEVEL UP!','crit');
+      this.spawnExplosion(p.x,p.y,'#FFD700',28);
+    }
+  }
+  checkWaveComplete(){
+    if(this.enemies.filter(e=>!e.dead).length>0)return;
+    if(!this.waveActive)return;
+    this.waveActive=false;
+    const hasMore=this.wave<this.totalWaves;
+    const hasBoss=this.stageData.boss&&!this.bossSpawned&&this.wave>=this.totalWaves;
+    if(hasMore||hasBoss){
+      this.wave++;
+      this.showLootPanel();
+    } else if(!this.stageData.boss){
+      this.checkStageComplete();
+    } else {
+      this.wave++;
+      this.showLootPanel();
+    }
+  }
+  checkStageComplete(){
+    if(this.enemies.filter(e=>!e.dead).length>0)return;
+    if(this.stageData.boss&&!this.bossSpawned)return;
+    setTimeout(()=>{
+      if(!this.running)return;
+      this.running=false;
+      cancelAnimationFrame(this.raf);
+      showStageClear(this.kills,this.wave);
+    },1200);
+  }
+  showLootPanel(){
+    this.lastLootItems=this.genLootItems();
+    const lp=document.getElementById('lootPanel');
+    lp.style.display='block';
+    const rarity={common:'#aaa',rare:'#44aaff',epic:'#bb55ff',legendary:'#ffd700'};
+    lp.innerHTML=`
+      <div class="loot-title">⚔ CHOOSE REWARD</div>
+      <div class="loot-grid">${this.lastLootItems.map((item,i)=>`
+        <div class="loot-item ${item.r}" onclick="game.pickLoot(${i})">
+          <div class="loot-icon">${item.icon}</div>
+          <div class="loot-name" style="color:${rarity[item.r]}">${item.name}</div>
+          <div class="loot-stat">${item.stat}</div>
+        </div>`).join('')}
+      </div>
+      <button class="loot-skip" onclick="game.closeLoot()">SKIP →</button>`;
+  }
+  genLootItems(){
+    const pool=[
+      {icon:'⚔',name:'Attack Up',stat:'+12 ATK',r:'common',fn:p=>{p.char.stats.str+=3;}},
+      {icon:'🛡',name:'HP Up',stat:'+25 HP',r:'common',fn:p=>{p.hpMax+=25;p.hp+=25;}},
+      {icon:'💧',name:'Mana Up',stat:'+20 MP',r:'common',fn:p=>{p.mpMax+=20;p.mp+=20;}},
+      {icon:'👟',name:'Swift Boots',stat:'+12 SPD',r:'rare',fn:p=>{p.speed+=12;}},
+      {icon:'🔮',name:'Arcane Gem',stat:'+7 INT',r:'rare',fn:p=>{p.char.stats.int+=7;}},
+      {icon:'🗡',name:'Shadow Blade',stat:'+10 AGI',r:'epic',fn:p=>{p.char.stats.agi+=10;}},
+      {icon:'💎',name:'Dragon Heart',stat:'ALL+6 HP+40',r:'legendary',fn:p=>{p.char.stats.str+=6;p.char.stats.agi+=6;p.char.stats.int+=6;p.hpMax+=40;p.hp=Math.min(p.hp+40,p.hpMax);}},
+      {icon:'⚡',name:'Thunder Core',stat:'CRIT +8%',r:'epic',fn:p=>{p.critBonus=(p.critBonus||0)+.08;}},
+      {icon:'❄',name:'Frost Shard',stat:'SLOW enemy',r:'rare',fn:p=>{p.hasFrost=true;}},
+    ];
+    const items=[];
+    while(items.length<3){const it=pool[Math.floor(Math.random()*pool.length)];if(!items.find(x=>x.name===it.name))items.push(it);}
+    return items;
+  }
+  pickLoot(i){
+    const item=this.lastLootItems[i];
+    if(item)item.fn(this.players[0]);
+    this.closeLoot();
+  }
+  closeLoot(){
+    document.getElementById('lootPanel').style.display='none';
+    const hasBoss=this.stageData.boss&&!this.bossSpawned&&this.wave>this.totalWaves;
+    this.spawnWave();
+  }
+  // ── SKILLS ──
+  useSkill(p,idx){
+    if(p.cooldowns[idx]>0||p.mp<18||p.dead)return;
+    const cdMax=Math.floor(p.skillCooldownMax[idx]*(p.cdReduction||1));
+    p.cooldowns[idx]=cdMax;p.mp=Math.max(0,p.mp-18);
+    const pow=p.skillPower||1;
+    [()=>this.skillAttack(p,pow),()=>this.skillAoE(p,pow),()=>this.skillDash(p,pow),()=>this.skillUltimate(p,pow)][idx]?.();
+  }
+  skillAttack(p,pow){
+    const all=this.allEnemies().filter(e=>!e.dead).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
+    const dmg=Math.floor((p.char.stats.str*8+20)*(1+p.level*.12)*pow);
+    all.slice(0,3).forEach(e=>{if(Math.hypot(e.x-p.x,e.y-p.y)<220)this.dealDamage(e,Math.floor(dmg*(0.8+Math.random()*.4)),Math.random()<.35,p);});
+    this.spawnExplosion(p.x,p.y,p.char.color,22);
+    this.effects.push({type:'ring',x:p.x,y:p.y,life:20,maxLife:20,color:p.char.color,maxSize:200});
+  }
+  skillAoE(p,pow){
+    const ne=this.allEnemies().filter(e=>!e.dead).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+    const tx=ne?ne.x:p.x+200,ty=ne?ne.y:p.y;
+    const r=110+p.level*4;
+    const dmg=Math.floor((p.char.stats.int*7+p.char.stats.str*3+28)*pow);
+    this.allEnemies().filter(e=>!e.dead&&Math.hypot(e.x-tx,e.y-ty)<r).forEach(e=>this.dealDamage(e,Math.floor(dmg*(0.7+Math.random()*.5)),Math.random()<.28,p));
+    for(let i=0;i<45;i++){const a=Math.random()*Math.PI*2,rr=Math.random()*r;this.particles.push({x:tx+Math.cos(a)*rr*.3,y:ty+Math.sin(a)*rr*.3,vx:Math.cos(a)*(50+Math.random()*100),vy:Math.sin(a)*(50+Math.random()*100),life:30+Math.random()*22,color:p.char.color,size:3+Math.random()*5,alpha:1});}
+    this.effects.push({type:'circle',x:tx,y:ty,life:28,maxLife:28,color:p.char.color,maxSize:r*2});
+  }
+  skillDash(p,pow){
+    const ne=this.allEnemies().filter(e=>!e.dead).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+    const ang=ne?Math.atan2(ne.y-p.y,ne.x-p.x):p.facingAngle;
+    const dist=190;
+    for(let t=0;t<=1;t+=.08)this.particles.push({x:p.x+Math.cos(ang)*dist*t,y:p.y+Math.sin(ang)*dist*t,vx:(Math.random()-.5)*50,vy:(Math.random()-.5)*50,life:14+Math.random()*8,color:p.char.color,size:4+Math.random()*4,alpha:.8});
+    p.x+=Math.cos(ang)*dist;p.y+=Math.sin(ang)*dist;p.invincible=18;
+    if(ne&&Math.hypot(ne.x-p.x,ne.y-p.y)<60)this.dealDamage(ne,Math.floor((p.char.stats.agi*6+p.char.stats.str*3)*1.6*pow),true,p);
+  }
+  skillUltimate(p,pow){
+    const all=this.allEnemies().filter(e=>!e.dead);
+    const dmg=Math.floor((p.char.stats.str+p.char.stats.int+p.char.stats.agi)*11+90)*(1+p.level*.18)*pow;
+    all.forEach((e,i)=>setTimeout(()=>{if(!this.running)return;this.dealDamage(e,Math.floor(dmg*(0.5+Math.random()*.9)),Math.random()<.45,p);this.spawnExplosion(e.x,e.y,p.char.color,12);},i*70));
+    for(let i=0;i<90;i++){const a=Math.random()*Math.PI*2,r=Math.random()*320;this.particles.push({x:p.x+Math.cos(a)*r*.15,y:p.y+Math.sin(a)*r*.15,vx:Math.cos(a)*(90+Math.random()*180),vy:Math.sin(a)*(90+Math.random()*180),life:38+Math.random()*28,color:p.char.color,size:4+Math.random()*6,alpha:1});}
+    this.effects.push({type:'shockwave',x:p.x,y:p.y,life:38,maxLife:38,color:p.char.color,maxSize:380});
+    this.spawnFloat(p.x,p.y-58,'ULTIMATE!','crit');
+    p.invincible=55;
+  }
+  // ── UPDATE ──
+  update(dt){
+    if(!this.waveActive){
+      this.waveDelay--;
+      if(this.waveDelay<=0){this.waveDelay=120;this.spawnWave();}
+      return;
+    }
+    this.players.forEach(p=>this.updatePlayer(p,dt));
+    this.enemies.forEach(e=>this.updateEnemy(e,dt));
+    if(this.boss&&!this.boss.dead)this.updateBoss(this.boss,dt);
+    this.projectiles=this.projectiles.filter(pr=>{
+      pr.x+=pr.vx*dt;pr.y+=pr.vy*dt;pr.life--;
+      pr.trail.push({x:pr.x,y:pr.y});if(pr.trail.length>7)pr.trail.shift();
+      let hit=false;
+      this.allEnemies().forEach(e=>{
+        if(e.dead||hit)return;
+        if(Math.hypot(e.x-pr.x,e.y-pr.y)<e.radius+pr.radius){
+          this.dealDamage(e,pr.dmg,pr.crit,pr.owner);
+          this.spawnExplosion(pr.x,pr.y,pr.color,7);hit=true;
+        }
+      });
+      return pr.life>0&&!hit;
+    });
+    this.particles=this.particles.filter(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.88;p.vy*=.88;p.life--;p.alpha=p.life/25;return p.life>0;});
+    this.effects=this.effects.filter(e=>{e.life--;return e.life>0;});
+    if(this.comboTimer>0){this.comboTimer--;if(this.comboTimer<=0){this.combo=0;this.updateComboDisplay();}}
+    this.updateHUD();this.updateMinimap();
+  }
+  updatePlayer(p,dt){
+    if(p.dead)return;
+    if(p.attackTimer>0)p.attackTimer--;
+    if(p.invincible>0)p.invincible--;
+    p.mp=Math.min(p.mpMax,p.mp+.025);
+    p.cooldowns=p.cooldowns.map(c=>Math.max(0,c-1));
+    if(p.isHuman){
+      p.vx=0;p.vy=0;
+      // Send input to server if online
+      if(net.state==='in-room') net.sendInput(this.keys, p.facingAngle, null);
+      const s=p.speed;
+      if(this.keys['KeyA']||this.keys['ArrowLeft'])p.vx-=s;
+      if(this.keys['KeyD']||this.keys['ArrowRight'])p.vx+=s;
+      if(this.keys['KeyW']||this.keys['ArrowUp'])p.vy-=s;
+      if(this.keys['KeyS']||this.keys['ArrowDown'])p.vy+=s;
+      if(p.vx&&p.vy){p.vx*=.707;p.vy*=.707;}
+      if(p.vx||p.vy)p.facingAngle=Math.atan2(p.vy,p.vx);
+    } else if(net.state==='in-room' && net.remoteInputs[p.netId]) {
+      // Online: apply relayed input from server
+      const ri=net.remoteInputs[p.netId];
+      p.vx=0;p.vy=0;const s=p.speed;
+      if(ri.keys?.w)p.vy-=s;if(ri.keys?.s)p.vy+=s;
+      if(ri.keys?.a)p.vx-=s;if(ri.keys?.d)p.vx+=s;
+      if(p.vx&&p.vy){p.vx*=.707;p.vy*=.707;}
+      if(ri.angle!==undefined)p.facingAngle=ri.angle;
+      if(ri.skill!==null&&ri.skill!==undefined)this.useSkill(p,ri.skill);
+    } else {
+      p.aiTimer2--;
+      const ne=this.allEnemies().filter(e=>!e.dead).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+      if(ne){
+        const dx=ne.x-p.x,dy=ne.y-p.y,d=Math.hypot(dx,dy);
+        if(d>90){p.vx=dx/d*p.speed;p.vy=dy/d*p.speed;}else{p.vx=0;p.vy=0;}
+        p.facingAngle=Math.atan2(dy,dx);
+        if(p.aiTimer2<=0&&d<220){p.aiTimer2=18+Math.floor(Math.random()*18);this.attackAction(p,Math.atan2(dy,dx));}
+        if(p.aiTimer2<=0)p.aiTimer2=15;
+        if(Math.random()<.004&&d<280)this.useSkill(p,Math.floor(Math.random()*4));
+      }
+    }
+    p.x+=p.vx*dt;p.y+=p.vy*dt;
+    if(p.invincible<=0){
+      this.allEnemies().forEach(e=>{
+        if(e.dead)return;
+        const d=Math.hypot(e.x-p.x,e.y-p.y);
+        if(d<e.radius+p.radius){
+          const dmgTake=Math.max(1,Math.floor(e.dmg*.02*(1-(p.damageReduction||0))));
+          p.hp-=dmgTake;p.invincible=22;
+          if(p.hp<=0){p.hp=0;p.dead=true;this.checkGameOver();}
+        }
+      });
+    }
+  }
+  updateEnemy(e,dt){
+    if(e.dead)return;
+    if(e.hitFlash>0)e.hitFlash--;
+    const alive=this.players.filter(p=>!p.dead);if(!alive.length)return;
+    const target=alive[Math.floor(Math.random()*alive.length)];
+    const dx=target.x-e.x,dy=target.y-e.y,d=Math.hypot(dx,dy);
+    const stop=e.ranged?(e.range||220):e.radius+target.radius+6;
+    if(d>stop){e.vx=dx/d*e.spd;e.vy=dy/d*e.spd;}else{e.vx=0;e.vy=0;
+      if(e.ranged){e.castTimer=(e.castTimer||0)+1;if(e.castTimer>80){e.castTimer=0;const ang=Math.atan2(dy,dx);this.projectiles.push({x:e.x,y:e.y,vx:Math.cos(ang)*190,vy:Math.sin(ang)*190,dmg:e.dmg,crit:false,owner:e,life:90,radius:6,color:e.color,trail:[],isEnemy:true});}}
+    }
+    e.x+=e.vx*dt;e.y+=e.vy*dt;
+  }
+  updateBoss(b,dt){
+    if(b.hitFlash>0)b.hitFlash--;
+    const alive=this.players.filter(p=>!p.dead);if(!alive.length)return;
+    const target=alive[Math.floor(Math.random()*alive.length)];
+    const dx=target.x-b.x,dy=target.y-b.y,d=Math.hypot(dx,dy);
+    // Phase 2 at 50% HP
+    if(b.hp<b.hpMax*.5&&b.phase===1){b.phase=2;b.spd*=1.4;this.spawnFloat(b.x,b.y-60,'ENRAGE!','boss');this.spawnExplosion(b.x,b.y,'#ff0044',40);}
+    if(d>b.radius+30){b.vx=dx/d*b.spd;b.vy=dy/d*b.spd;}else{b.vx=0;b.vy=0;}
+    b.x+=b.vx*dt;b.y+=b.vy*dt;
+    b.castTimer=(b.castTimer||0)+1;
+    if(b.castTimer>50){
+      b.castTimer=0;
+      const ang=Math.atan2(dy,dx);
+      // Spread shots
+      [-0.3,0,0.3].forEach(offset=>{
+        const a=ang+offset;
+        this.projectiles.push({x:b.x,y:b.y,vx:Math.cos(a)*220,vy:Math.sin(a)*220,dmg:b.dmg,crit:false,owner:b,life:100,radius:8,color:'#ff0044',trail:[],isEnemy:true});
+      });
+    }
+    // Boss contact damage
+    this.players.forEach(p=>{
+      if(p.dead||p.invincible>0)return;
+      if(Math.hypot(b.x-p.x,b.y-p.y)<b.radius+p.radius){p.hp-=.5*(1-(p.damageReduction||0));p.invincible=25;if(p.hp<=0){p.hp=0;p.dead=true;this.checkGameOver();}}
+    });
+  }
+  checkGameOver(){
+    if(this.players.every(p=>p.dead)){
+      setTimeout(()=>{
+        if(!this.running)return;
+        if(isRankedMatch){
+          ranked.processResult(false,this.kills,this.wave,currentStageId);
+          document.getElementById('hud').style.display='none';
+          this.running=false;
+          return;
+        }
+        document.getElementById('gameOver').style.display='flex';
+        document.getElementById('goStage').textContent=`${currentStageId+1}`;
+        document.getElementById('goKills').textContent=this.kills;
+        document.getElementById('goGold').textContent=this.gold;
+        this.running=false;
+        document.getElementById('hud').style.display='none';
+      },900);
+    }
+  }
+  // ── VISUALS ──
+  spawnSlash(p,e){
+    const ang=Math.atan2(e.y-p.y,e.x-p.x);
+    for(let i=0;i<10;i++){const a=ang+(Math.random()-.5)*1.1;const spd=70+Math.random()*110;this.particles.push({x:(p.x+e.x)/2,y:(p.y+e.y)/2,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd,life:18+Math.random()*12,color:p.char.color,size:2+Math.random()*3,alpha:1});}
+    this.effects.push({type:'slash',x:e.x,y:e.y,angle:ang,life:10,maxLife:10,color:p.char.color,size:36});
+  }
+  spawnExplosion(x,y,color,count=18){
+    for(let i=0;i<count;i++){const a=Math.random()*Math.PI*2,s=55+Math.random()*130;this.particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:22+Math.random()*18,color,size:2+Math.random()*4,alpha:1});}
+  }
+  spawnFloat(x,y,text,type){
+    const f=document.createElement('div');
+    f.className=`float-text ${type}`;f.textContent=text;
+    f.style.left=x+'px';f.style.top=(y-16)+'px';
+    document.getElementById('floatContainer').appendChild(f);
+    setTimeout(()=>f.remove(),1200);
+  }
+  updateComboDisplay(){
+    const d=document.getElementById('comboDisplay'),n=document.getElementById('comboNum');
+    if(!d||!n)return;
+    if(this.combo>=3){d.style.display='block';n.textContent=`${this.combo}x`;}else d.style.display='none';
+  }
+  updateMinimap(){
+    const mc=this.minimapCtx;if(!mc)return;
+    mc.clearRect(0,0,110,110);mc.fillStyle='rgba(0,0,0,.6)';mc.fillRect(0,0,110,110);
+    const scale=110/550,p=this.players[0]||{x:this.W/2,y:this.H/2};
+    this.allEnemies().filter(e=>!e.dead).forEach(e=>{
+      const mx=(e.x-p.x)*scale+55,my=(e.y-p.y)*scale+55;
+      mc.fillStyle=e.type==='boss'?'#ff0044':'#ff4444';mc.beginPath();mc.arc(mx,my,e.type==='boss'?4:2,0,Math.PI*2);mc.fill();
+    });
+    this.players.forEach(pl=>{
+      if(pl.dead)return;
+      const mx=(pl.x-p.x)*scale+55,my=(pl.y-p.y)*scale+55;
+      mc.fillStyle=pl.char.color;mc.beginPath();mc.arc(mx,my,3,0,Math.PI*2);mc.fill();
+    });
+  }
+  // ── DRAW ──
+  draw(){
+    const ctx=this.ctx;
+    ctx.clearRect(0,0,this.W,this.H);
+    ctx.fillStyle='#07090f';ctx.fillRect(0,0,this.W,this.H);
+    // Grid
+    const p=this.players[0]||{x:this.W/2,y:this.H/2};
+    const gs=64;ctx.strokeStyle='rgba(255,255,255,.025)';ctx.lineWidth=1;
+    const ox=(this.W/2-p.x)%gs,oy=(this.H/2-p.y)%gs;
+    for(let x=ox;x<this.W;x+=gs){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,this.H);ctx.stroke();}
+    for(let y=oy;y<this.H;y+=gs){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(this.W,y);ctx.stroke();}
+    this.effects.forEach(e=>this.drawEffect(ctx,e));
+    this.projectiles.forEach(pr=>this.drawProjectile(ctx,pr));
+    this.enemies.forEach(e=>this.drawEnemy(ctx,e));
+    if(this.boss&&!this.boss.dead)this.drawBoss(ctx,this.boss);
+    this.players.forEach(pl=>this.drawPlayer(ctx,pl));
+    this.particles.forEach(pt=>{ctx.globalAlpha=Math.max(0,pt.alpha);ctx.fillStyle=pt.color;ctx.beginPath();ctx.arc(pt.x,pt.y,pt.size,0,Math.PI*2);ctx.fill();});
+    ctx.globalAlpha=1;
+  }
+  drawEffect(ctx,e){
+    const t=e.life/e.maxLife;ctx.save();ctx.globalAlpha=t;
+    if(e.type==='slash'){
+      ctx.strokeStyle=e.color;ctx.lineWidth=2.5*(1-t)+.8;ctx.shadowBlur=12;ctx.shadowColor=e.color;
+      ctx.beginPath();ctx.arc(e.x,e.y,e.size/2,e.angle-.7,e.angle+.7);ctx.stroke();
+    }else{
+      ctx.strokeStyle=e.color;ctx.lineWidth=2.5*(1-t)+.5;ctx.shadowBlur=18;ctx.shadowColor=e.color;
+      ctx.beginPath();ctx.arc(e.x,e.y,(e.maxSize*(1-t*.75))/2,0,Math.PI*2);ctx.stroke();
+    }
+    ctx.restore();
+  }
+  drawProjectile(ctx,pr){
+    ctx.save();
+    if(pr.trail.length>1){ctx.strokeStyle=pr.color+'66';ctx.lineWidth=3;ctx.beginPath();pr.trail.forEach((t,i)=>{i===0?ctx.moveTo(t.x,t.y):ctx.lineTo(t.x,t.y);});ctx.stroke();}
+    ctx.shadowBlur=10;ctx.shadowColor=pr.color;ctx.fillStyle=pr.isEnemy?'#ff0044':pr.color;
+    ctx.beginPath();ctx.arc(pr.x,pr.y,pr.radius,0,Math.PI*2);ctx.fill();ctx.restore();
+  }
+  drawEnemy(ctx,e){
+    if(e.dead)return;ctx.save();
+    if(e.hitFlash>0)ctx.globalAlpha=.4+Math.sin(e.hitFlash*.9)*.6;
+    ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(e.x,e.y+e.radius*.75,e.radius*.75,e.radius*.28,0,0,Math.PI*2);ctx.fill();
+    ctx.shadowBlur=10;ctx.shadowColor=e.color;ctx.fillStyle=e.color+'33';ctx.beginPath();ctx.arc(e.x,e.y,e.radius*1.35,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=e.color;ctx.beginPath();ctx.arc(e.x,e.y,e.radius,0,Math.PI*2);ctx.fill();
+    ctx.shadowBlur=0;ctx.globalAlpha=1;ctx.font=`${e.radius*1.15}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(e.icon,e.x,e.y);
+    ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(e.x-e.radius,e.y-e.radius-7,e.radius*2,4);
+    const hr=e.hp/e.hpMax;ctx.fillStyle=`hsl(${hr*110},100%,50%)`;ctx.fillRect(e.x-e.radius,e.y-e.radius-7,e.radius*2*hr,4);
+    ctx.restore();
+  }
+  drawBoss(ctx,b){
+    ctx.save();
+    if(b.hitFlash>0)ctx.globalAlpha=.3+Math.sin(b.hitFlash*.9)*.7;
+    const pulse=1+Math.sin(Date.now()*.003)*.06;
+    ctx.shadowBlur=35;ctx.shadowColor='#ff0044';
+    ctx.fillStyle='#ff004422';ctx.beginPath();ctx.arc(b.x,b.y,b.radius*2.2*pulse,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#ff0044';ctx.beginPath();ctx.arc(b.x,b.y,b.radius,0,Math.PI*2);ctx.fill();
+    ctx.shadowBlur=0;ctx.globalAlpha=1;
+    ctx.font=`${b.radius*1.1}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(b.icon,b.x,b.y);
+    // Rotating rings
+    const ang=Date.now()*.002;
+    for(let r=0;r<2;r++){
+      ctx.save();ctx.translate(b.x,b.y);ctx.rotate(ang*(r===0?1:-1.3));
+      ctx.strokeStyle=`rgba(255,0,68,${.3-r*.1})`;ctx.lineWidth=1.5;
+      ctx.setLineDash([8,4]);ctx.beginPath();ctx.arc(0,0,b.radius*(1.6+r*.4),0,Math.PI*2);ctx.stroke();
+      ctx.setLineDash([]);ctx.restore();
+    }
+    ctx.restore();
+  }
+  drawPlayer(ctx,p){
+    if(p.dead)return;ctx.save();
+    if(p.invincible>0&&Math.floor(p.invincible/3)%2===0)ctx.globalAlpha=.4;
+    const a=Date.now()*.002;
+    const gr=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.radius*2.4);
+    gr.addColorStop(0,p.char.color+'44');gr.addColorStop(1,'transparent');
+    ctx.fillStyle=gr;ctx.beginPath();ctx.arc(p.x,p.y,p.radius*2.4,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=p.char.color+'55';ctx.lineWidth=1;ctx.beginPath();ctx.arc(p.x,p.y,p.radius*1.55,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle=p.char.color;ctx.beginPath();ctx.arc(p.x+Math.cos(a*2)*p.radius*1.55,p.y+Math.sin(a*2)*p.radius*1.55,2.5,0,Math.PI*2);ctx.fill();
+    ctx.shadowBlur=18;ctx.shadowColor=p.char.color;
+    ctx.fillStyle=p.char.color+'1a';ctx.beginPath();ctx.arc(p.x,p.y,p.radius*1.15,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=p.char.color;ctx.beginPath();ctx.arc(p.x,p.y,p.radius,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=p.char.color;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+Math.cos(p.facingAngle)*p.radius*1.75,p.y+Math.sin(p.facingAngle)*p.radius*1.75);ctx.stroke();
+    ctx.shadowBlur=0;ctx.globalAlpha=1;
+    ctx.font=`${p.radius}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.char.icon,p.x,p.y);
+    if(p.isHuman){ctx.font='bold 11px Rajdhani,sans-serif';ctx.textAlign='center';ctx.fillStyle=p.char.color;ctx.fillText(p.char.name,p.x,p.y-p.radius-5);}
+    ctx.restore();
+  }
+  start(){
+    this.running=true;
+    let last=performance.now();
+    const loop=now=>{
+      if(!this.running)return;
+      const dt=Math.min((now-last)/1000,.05);last=now;
+      if(!this.paused){this.update(dt);}this.draw();this.raf=requestAnimationFrame(loop);
+    };
+    this.raf=requestAnimationFrame(loop);
+  }
+  stop(){
+    this.running=false;
+    if(this.raf)cancelAnimationFrame(this.raf);
+    window.removeEventListener('keydown',this._keydown);
+    window.removeEventListener('keyup',this._keyup);
+    if(this.canvas)this.canvas.removeEventListener('click',this._click);
+  }
+}
+
+
+
+
+// ══════════════════════════════════════════════════
+//  WEBSOCKET NETWORK LAYER
+//  Graceful: ถ้าไม่มี server ก็เล่น offline ปกติ
+// ══════════════════════════════════════════════════
+const net = {
+  ws: null,
+  state: 'offline',       // offline | connecting | online | in-room
+  roomId: null,
+  myId: null,             // server-assigned player ID
+  isHost: false,
+  players: {},            // { id: {name, charIdx, ready, ping, x, y} }
+  pingInterval: null,
+  pingTs: 0,
+  ping: 0,
+  inputSeq: 0,            // sequence number for inputs (lag compensation)
+  remoteInputs: {},       // buffered inputs from other players
+  _log: [],
+
+  // ── CONNECT / DISCONNECT ──
+  connect() {
+    const url = document.getElementById('olServerUrl')?.value?.trim() || 'ws://localhost:2567';
+    if (this.ws) this.ws.close();
+    this._setConn('connecting');
+    this.log(`กำลังเชื่อมต่อ ${url}...`, 'info');
+    try {
+      this.ws = new WebSocket(url);
+    } catch(e) {
+      this.log('URL ไม่ถูกต้อง: ' + e.message, 'err');
+      this._setConn('offline'); return;
+    }
+    this.ws.onopen = () => {
+      this._setConn('online');
+      this.log('เชื่อมต่อสำเร็จ ✓', 'ok');
+      this._showRoomActions(true);
+      this.send({ type: 'hello', name: this._myName(), version: '1.0' });
+      this._startPing();
+      document.getElementById('olConnectBtn').textContent = 'ตัดการเชื่อมต่อ';
+      document.getElementById('olConnectBtn').onclick = () => this.disconnect();
+      this.requestRoomList();
+    };
+    this.ws.onmessage = (e) => {
+      try { this._handle(JSON.parse(e.data)); } catch(_) {}
+    };
+    this.ws.onerror = () => {
+      this.log('เชื่อมต่อล้มเหลว — ตรวจสอบ server', 'err');
+    };
+    this.ws.onclose = (ev) => {
+      this._setConn('offline');
+      this._stopPing();
+      this.log(`ตัดการเชื่อมต่อ (${ev.code})`, 'warn');
+      this._showRoomActions(false);
+      document.getElementById('olConnectBtn').textContent = 'เชื่อมต่อ';
+      document.getElementById('olConnectBtn').onclick = () => this.connect();
+      // If mid-game, freeze + notify
+      if (game) { this._showToast('⚠ หลุดการเชื่อมต่อ', '#ff6644'); }
+    };
+  },
+
+  disconnect() {
+    if (this.ws) { this.ws.close(); this.ws = null; }
+    this.state = 'offline'; this.roomId = null; this.isHost = false;
+    this._setConn('offline');
+  },
+
+  send(msg) {
+    if (this.ws?.readyState === WebSocket.OPEN)
+      this.ws.send(JSON.stringify(msg));
+  },
+
+  // ── MESSAGE HANDLER ──
+  _handle(msg) {
+    switch(msg.type) {
+
+      case 'welcome':
+        this.myId = msg.id;
+        this.log(`ID ของคุณ: ${msg.id}`, 'sys');
+        break;
+
+      case 'pong':
+        this.ping = Date.now() - this.pingTs;
+        this._updatePingHud();
+        break;
+
+      case 'roomList':
+        this._renderRoomList(msg.rooms);
+        break;
+
+      case 'roomCreated':
+        this.roomId = msg.roomId;
+        this.isHost = true;
+        this.state = 'in-room';
+        this.log(`สร้างห้อง ${msg.roomId} ✓`, 'ok');
+        this._renderRoomPanel();
+        break;
+
+      case 'roomJoined':
+        this.roomId = msg.roomId;
+        this.isHost = msg.isHost || false;
+        this.state = 'in-room';
+        this.log(`เข้าร่วมห้อง ${msg.roomId} ✓`, 'ok');
+        this._renderRoomPanel();
+        break;
+
+      case 'roomError':
+        this.log(`ข้อผิดพลาด: ${msg.message}`, 'err');
+        this._showToast('❌ ' + msg.message, '#ff4444');
+        break;
+
+      case 'playerJoined':
+        this.players[msg.player.id] = msg.player;
+        this.log(`${msg.player.name} เข้าร่วมห้อง`, 'ok');
+        this._renderRoomPanel();
+        break;
+
+      case 'playerLeft':
+        this.log(`${this.players[msg.id]?.name || msg.id} ออกจากห้อง`, 'warn');
+        delete this.players[msg.id];
+        this._renderRoomPanel();
+        break;
+
+      case 'playerReady':
+        if (this.players[msg.id]) this.players[msg.id].ready = msg.ready;
+        this._renderRoomPanel();
+        break;
+
+      case 'playerState':
+        // Remote player position/state update (host-authoritative or P2P relay)
+        if (msg.id !== this.myId && game) {
+          const rp = game.players.find(p => p.netId === msg.id);
+          if (rp) {
+            // Reconcile with server position (lerp for smoothness)
+            rp._netX = msg.x; rp._netY = msg.y;
+            rp.hp = msg.hp; rp.mp = msg.mp;
+          }
+        }
+        break;
+
+      case 'playerInput':
+        // Receive another player's input — apply to their character
+        if (msg.id !== this.myId && game) {
+          this.remoteInputs[msg.id] = {
+            keys: msg.keys, angle: msg.angle, skill: msg.skill, seq: msg.seq
+          };
+        }
+        break;
+
+      case 'gameStart':
+        this.log('เกมเริ่มต้น!', 'ok');
+        // Map server player list to local player slots
+        numPlayers = Math.min(4, Object.keys(msg.players).length);
+        Object.entries(msg.players).forEach(([id, info], idx) => {
+          if (info.charIdx !== undefined) selectedChars[idx] = info.charIdx;
+          this.players[id] = info;
+        });
+        // Launch game (host runs full simulation, clients render)
+        goOnlineLobbyClose();
+        launchStage();
+        break;
+
+      case 'waveState':
+        // Sync wave number (host → clients)
+        if (game && !this.isHost) game.wave = msg.wave;
+        break;
+
+      case 'enemyDead':
+        if (game && !this.isHost) {
+          const e = game.enemies.find(en => en._netId === msg.eid);
+          if (e) { e.dead = true; game.kills++; }
+        }
+        break;
+
+      case 'chat':
+        this.log(`💬 ${msg.name}: ${msg.text}`, 'sys');
+        this._showToast(`${msg.name}: ${msg.text}`, '#00ccff');
+        break;
+    }
+  },
+
+  // ── ROOM ACTIONS ──
+  createRoom() {
+    const name = this._myName();
+    const charIdx = selectedChars[0];
+    this.send({ type: 'createRoom', name, charIdx, maxPlayers: numPlayers });
+    this.log('กำลังสร้างห้อง...', 'info');
+  },
+
+  joinRoom(code) {
+    if (!code?.trim()) { this.log('กรอกรหัสห้องก่อน', 'warn'); return; }
+    this.send({ type: 'joinRoom', roomId: code.trim().toUpperCase(), name: this._myName(), charIdx: selectedChars[0] });
+    this.log(`กำลังเข้าร่วม ${code}...`, 'info');
+  },
+
+  leaveRoom() {
+    this.send({ type: 'leaveRoom' });
+    this.roomId = null; this.state = 'online'; this.players = {};
+    this._renderRoomPanel(); this.requestRoomList();
+    this.log('ออกจากห้องแล้ว', 'warn');
+  },
+
+  setReady(ready) {
+    this.send({ type: 'ready', ready, charIdx: selectedChars[0] });
+  },
+
+  startGame() {
+    if (!this.isHost) return;
+    this.send({ type: 'startGame', stageId: currentStageId });
+  },
+
+  requestRoomList() {
+    this.send({ type: 'getRooms' });
+  },
+
+  // ── IN-GAME: send own input every frame ──
+  sendInput(keys, angle, skill) {
+    if (this.state !== 'in-room' || !this.ws) return;
+    this.inputSeq++;
+    this.send({
+      type: 'input',
+      seq: this.inputSeq,
+      keys: { w: !!keys['KeyW']||!!keys['ArrowUp'],
+              s: !!keys['KeyS']||!!keys['ArrowDown'],
+              a: !!keys['KeyA']||!!keys['ArrowLeft'],
+              d: !!keys['KeyD']||!!keys['ArrowRight'] },
+      angle: Math.round(angle * 1000) / 1000,
+      skill: skill || null,
+    });
+  },
+
+  // ── PING ──
+  _startPing() {
+    this._stopPing();
+    this.pingInterval = setInterval(() => {
+      this.pingTs = Date.now();
+      this.send({ type: 'ping' });
+    }, 2000);
+  },
+  _stopPing() { clearInterval(this.pingInterval); },
+  _updatePingHud() {
+    const el = document.getElementById('hudPing');
+    if (!el) return;
+    if (this.state === 'in-room') {
+      el.style.display = 'block';
+      el.textContent = this.ping + ' ms';
+      el.className = 'hud-ping ' + (this.ping < 60 ? 'good' : this.ping < 120 ? 'ok' : 'bad');
+    } else el.style.display = 'none';
+  },
+
+  // ── UI HELPERS ──
+  _myName() {
+    return (document.getElementById('olPlayerName')?.value?.trim() || ranked?.name || 'Player1').substring(0, 16);
+  },
+  _setConn(s) {
+    this.state = s === 'online' || s === 'in-room' ? s : s;
+    const dot = document.getElementById('olDot');
+    const lbl = document.getElementById('olConnLabel');
+    if (!dot || !lbl) return;
+    const map = { offline: ['offline','ออฟไลน์'], connecting: ['connecting','กำลังเชื่อมต่อ...'], online: ['online','ออนไลน์'], 'in-room': ['online','ในห้อง'] };
+    const [cls, txt] = map[s] || ['offline','ออฟไลน์'];
+    dot.className = 'ol-dot ' + cls;
+    lbl.textContent = txt;
+  },
+  _showRoomActions(show) {
+    const el = document.getElementById('olRoomActions');
+    if (el) el.style.display = show ? '' : 'none';
+  },
+  log(msg, type='sys') {
+    this._log.push({ msg, type, ts: new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit'}) });
+    if (this._log.length > 100) this._log.shift();
+    const el = document.getElementById('olLog');
+    if (!el) return;
+    const line = document.createElement('div');
+    line.className = 'ol-log-line ' + type;
+    line.textContent = this._log[this._log.length-1].ts + ' ' + msg;
+    el.appendChild(line);
+    el.scrollTop = el.scrollHeight;
+  },
+  _showToast(msg, color='#00ccff') {
+    const el = document.getElementById('netToast');
+    if (!el) return;
+    el.textContent = msg; el.style.color = color; el.style.display = 'block';
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.style.display = 'none'; }, 2500);
+  },
+
+  _renderRoomList(rooms) {
+    const el = document.getElementById('olRoomList');
+    if (!el) return;
+    if (!rooms?.length) { el.innerHTML = '<div class="ol-empty-rooms">ไม่มีห้องที่เปิดอยู่</div>'; return; }
+    el.innerHTML = rooms.map(r => `
+      <div class="ol-room-item" onclick="net.joinRoom('${r.id}')">
+        <div class="ol-room-code">${r.id}</div>
+        <div class="ol-room-info">
+          <div class="ol-room-name">${r.hostName || 'Unknown'}</div>
+          <div class="ol-room-meta">Stage: ${STAGES[r.stageId]?.name || '?'} · ${r.difficulty || ''}</div>
+        </div>
+        <div class="ol-room-slots ${r.players < r.max ? 'open':'full'}">${r.players}/${r.max}</div>
+      </div>`).join('');
+  },
+
+  _renderRoomPanel() {
+    const el = document.getElementById('olRoomPanel');
+    if (!el) return;
+    if (!this.roomId) { el.innerHTML = '<div style="font-family:Rajdhani;font-size:13px;color:rgba(255,255,255,.25);letter-spacing:1px;padding:8px 0;">สร้างหรือเข้าร่วมห้องก่อน</div>'; return; }
+    const allPlayers = Object.values(this.players);
+    const allReady = allPlayers.length > 1 && allPlayers.every(p => p.ready);
+    const slots = Array.from({length: 4}, (_, i) => allPlayers[i] || null);
+    el.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div style="font-family:Cinzel Decorative;font-size:13px;color:#00ccff">${this.roomId}</div>
+        <button class="ol-btn danger" style="padding:5px 10px;font-size:10px;" onclick="net.leaveRoom()">ออก</button>
+      </div>
+      ${slots.map((p,i) => p ? `
+        <div class="ol-player-slot">
+          <div class="ol-player-avatar" style="background:${CHARS[p.charIdx||0]?.color+'22'};color:${CHARS[p.charIdx||0]?.color}">${CHARS[p.charIdx||0]?.icon}</div>
+          <div class="ol-player-name">${p.name}${p.id===this.myId?' (คุณ)':''}</div>
+          <div class="ol-player-ping ${p.ping<60?'good':p.ping<120?'ok':'bad'}">${p.ping||'—'}ms</div>
+          <div class="ol-player-ready ${p.ready?'yes':'no'}">${p.ready?'READY':'WAIT'}</div>
+        </div>` :
+        `<div class="ol-player-slot empty"><div style="font-family:Rajdhani;font-size:12px;color:rgba(255,255,255,.2)">รอผู้เล่น ${i+1}...</div></div>`
+      ).join('')}
+      <div style="margin-top:10px;display:flex;flex-direction:column;gap:7px;">
+        <button class="ol-ready-btn ${this.players[this.myId]?.ready?'ready':''}" onclick="net.setReady(!net.players[net.myId]?.ready);this.classList.toggle('ready')">
+          ${this.players[this.myId]?.ready ? '✓ พร้อมแล้ว' : 'กดพร้อม'}
+        </button>
+        ${this.isHost ? `<button class="ol-start-btn" id="olStartBtn" ${allReady?'':'disabled'} onclick="net.startGame()" style="display:block">⚔ เริ่มเกม</button>` : ''}
+      </div>
+      <div style="margin-top:10px;">
+        <div class="ol-label" style="margin-bottom:6px;">เลือกด่าน</div>
+        <select style="width:100%;padding:8px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.8);font-family:Rajdhani;font-size:13px;" onchange="currentStageId=+this.value;net.send({type:'stageSelect',stageId:+this.value})">
+          ${STAGES.map((s,i) => `<option value="${i}" ${i===currentStageId?'selected':''}>${s.icon} ${s.name} (${s.difficulty})</option>`).join('')}
+        </select>
+      </div>`;
+  },
+};
+
+// ── NAVIGATION ──
+function goOnlineLobby() {
+  hideAll();
+  document.getElementById('onlineLobby').style.display = 'flex';
+  if(game){game.stop();game=null;}
+  document.getElementById('gameCanvas').style.display = 'none';
+  document.getElementById('hud').style.display = 'none';
+  net.log('ยินดีต้อนรับสู่ Online Co-op', 'info');
+  net.log('ใส่ URL ของ server แล้วกด "เชื่อมต่อ"', 'sys');
+  // Pre-fill player name from ranked profile
+  const ni = document.getElementById('olPlayerName');
+  if(ni && ranked?.name) ni.value = ranked.name;
+}
+
+function goOnlineLobbyClose() {
+  document.getElementById('onlineLobby').style.display = 'none';
+}
+
+// ══════════════════════════════════════════════════
+//  PAUSE / ESC MENU
+// ══════════════════════════════════════════════════
+let gamePaused = false;
+
+const pmOpts = {
+  sfxVol: 80, bgmVol: 60,
+  showDmg: true, particles: true, shake: true,
+};
+
+function openPause(){
+  if(!game || !game.running) return;
+  gamePaused = true;
+  game.paused = true;
+  document.getElementById('pauseMenu').classList.add('open');
+  // Close all sub-sections when opening fresh
+  ['pmOptsSection','pmCtrlSection'].forEach(id=>{
+    const el=document.getElementById(id);if(el)el.classList.remove('open');
+  });
+  document.getElementById('pmConfirmMain').classList.remove('open');
+}
+
+function resumeGame(){
+  gamePaused = false;
+  if(game) game.paused = false;
+  document.getElementById('pauseMenu').classList.remove('open');
+}
+
+function pmToggleSection(which){
+  const ids = {opts:'pmOptsSection', ctrl:'pmCtrlSection'};
+  const target = document.getElementById(ids[which]);
+  if(!target) return;
+  // Close the other
+  Object.values(ids).forEach(id=>{
+    if(id !== ids[which]) document.getElementById(id)?.classList.remove('open');
+  });
+  target.classList.toggle('open');
+}
+
+function pmToggleOpt(key, btnId){
+  pmOpts[key] = !pmOpts[key];
+  const btn = document.getElementById(btnId);
+  if(btn) btn.classList.toggle('on', pmOpts[key]);
+}
+
+function pmToggleConfirm(which){
+  const el = document.getElementById('pmConfirm'+which.charAt(0).toUpperCase()+which.slice(1));
+  if(el) el.classList.toggle('open');
+}
+
+function pmConfirmExit(dest){
+  resumeGame();
+  if(dest === 'main') goMainMenu();
+}
+
+function pmGoMap(){
+  resumeGame();
+  if(game){game.stop();game=null;}
+  document.getElementById('gameCanvas').style.display='none';
+  document.getElementById('hud').style.display='none';
+  goWorldMap();
+}
+
+function pmGoShop(){
+  resumeGame();
+  shopReturnTarget='worldMap';
+  openShop();
+}
+
+// ── Global ESC listener (outside game class, always active during gameplay) ──
+window.addEventListener('keydown', e => {
+  if(e.code === 'Escape'){
+    e.preventDefault();
+    const pm = document.getElementById('pauseMenu');
+    const isOpen = pm && pm.classList.contains('open');
+    // If confirm open, close it first
+    const confirmOpen = document.getElementById('pmConfirmMain')?.classList.contains('open');
+    if(confirmOpen){ document.getElementById('pmConfirmMain').classList.remove('open'); return; }
+    if(isOpen){ resumeGame(); }
+    else if(game && game.running){ openPause(); }
+  }
+});
+
+// ══════════════════════════════════════════════════
+//  RANKED SYSTEM — ELO/MMR + LEADERBOARD
+// ══════════════════════════════════════════════════
+const TIERS=[
+  {name:'BRONZE',  icon:'🥉',color:'#CD7F32',mmrMin:0,   mmrMax:799, divs:3},
+  {name:'SILVER',  icon:'🥈',color:'#C0C0C0',mmrMin:800, mmrMax:1199,divs:3},
+  {name:'GOLD',    icon:'🥇',color:'#FFD700',mmrMin:1200,mmrMax:1599,divs:3},
+  {name:'PLATINUM',icon:'🔷',color:'#4FC3F7',mmrMin:1600,mmrMax:1999,divs:3},
+  {name:'DIAMOND', icon:'💎',color:'#B388FF',mmrMin:2000,mmrMax:2399,divs:2},
+  {name:'MASTER',  icon:'👑',color:'#FF6B35',mmrMin:2400,mmrMax:2799,divs:1},
+  {name:'ABYSS',   icon:'👁',color:'#9B59FF',mmrMin:2800,mmrMax:9999,divs:1},
+];
+function getTier(mmr){return TIERS.find(t=>mmr>=t.mmrMin&&mmr<=t.mmrMax)||TIERS[0];}
+function getDiv(mmr){
+  const t=getTier(mmr);if(t.divs<=1)return '';
+  const span=t.mmrMax-t.mmrMin;const pos=mmr-t.mmrMin;
+  const d=t.divs-Math.floor(pos/(span/t.divs));
+  return ['','I','II','III'][Math.min(d,3)];
+}
+function getLP(mmr){
+  const t=getTier(mmr);if(t.divs<=1)return null;
+  const span=(t.mmrMax-t.mmrMin)/t.divs;
+  return Math.round(((mmr-t.mmrMin)%span)/span*100);
+}
+function calcElo(myMmr,oppMmr,win,k=32){
+  const exp=1/(1+Math.pow(10,(oppMmr-myMmr)/400));
+  const delta=Math.round(k*(win?1:0)-k*exp);
+  return{delta,newMmr:Math.max(0,myMmr+delta)};
+}
+
+const FAKE_NAMES=['ThunderGod','NightShadow','CrystalMage','BladeRunner','VoidWalker',
+  'StarBreaker','IronFist','SoulEater','DarkKnight','PhantomX','LegendKing','SkySerpent',
+  'FrostQueen','InfernoX','ShadowBane','GhostKing','StormRider','ChaosLord','RuneSlayer',
+  'AbyssHunter','NeonBlade','CrimsonWing','GoldenFang','SilentKill','BoltStrike'];
+
+const ranked={
+  // ── State (persisted) ──
+  _save(){
+    try{localStorage.setItem('AR_ranked',JSON.stringify({
+      name:this.name,mmr:this.mmr,wins:this.wins,losses:this.losses,streak:this.streak,history:this.history
+    }));}catch(e){}
+  },
+  _load(){
+    try{
+      const d=JSON.parse(localStorage.getItem('AR_ranked')||'null');
+      if(d){this.name=d.name||'AbyssSlayer';this.mmr=d.mmr||1200;this.wins=d.wins||0;this.losses=d.losses||0;this.streak=d.streak||0;this.history=d.history||[];}
+    }catch(e){}
+  },
+  name:'AbyssSlayer',mmr:1200,wins:0,losses:0,streak:0,
+  history:[],mode:'solo',lbFilter:'all',lbSearch:'',
+  searching:false,qTimer:null,qSec:0,
+  leaderboard:[],
+
+  init(){
+    this._load();
+    this._genLeaderboard();
+    this.renderAll();
+    this._seasonTimer();
+    setInterval(()=>this._seasonTimer(),60000);
+  },
+  _genLeaderboard(){
+    this.leaderboard=[];
+    for(let i=0;i<48;i++){
+      const mmr=Math.floor(Math.random()*2800)+200;
+      const w=Math.floor(Math.random()*180)+10;
+      const l=Math.floor(w*(0.3+Math.random()*.7));
+      this.leaderboard.push({id:i,name:FAKE_NAMES[i%FAKE_NAMES.length]+(i>24?'_'+Math.floor(Math.random()*99):''),
+        mmr,wins:w,losses:l,icon:['⚔','🔮','🗡','🏹'][i%4],trend:['up','dn','eq'][Math.floor(Math.random()*3)],isMe:false});
+    }
+    this._syncMe();
+  },
+  _syncMe(){
+    let me=this.leaderboard.find(p=>p.isMe);
+    if(!me){me={id:99,isMe:true,icon:'⚔',trend:'up'};this.leaderboard.push(me);}
+    me.name=this.name;me.mmr=this.mmr;me.wins=this.wins;me.losses=this.losses;
+    this.leaderboard.sort((a,b)=>b.mmr-a.mmr);
+  },
+  _seasonTimer(){
+    const d=new Date();d.setDate(d.getDate()+58);
+    const diff=d-new Date();
+    const days=Math.floor(diff/86400000),hrs=Math.floor((diff%86400000)/3600000);
+    const el=document.getElementById('seasonTimer');if(el)el.textContent=`เหลือ ${days} วัน ${hrs} ชม.`;
+  },
+
+  setName(v){this.name=v;this._syncMe();this._save();},
+  setMode(m,btn){
+    this.mode=m;
+    document.querySelectorAll('.qmode-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+  },
+
+  renderAll(){
+    this._renderRankCard();this._renderStats();this._renderTiers();
+    const el=document.getElementById('rhGold');if(el)el.textContent=globalGold;
+    const ni=document.getElementById('rhNameInput');if(ni)ni.value=this.name;
+  },
+  _renderRankCard(){
+    const t=getTier(this.mmr);const dv=getDiv(this.mmr);
+    const badge=document.getElementById('rhRankBadge');
+    if(badge){badge.style.borderColor=t.color;badge.style.background=t.color+'14';
+      badge.innerHTML=`<div class="rb-icon">${t.icon}</div><div class="rb-name" style="color:${t.color}">${t.name}${dv?' '+dv:''}</div>`;}
+    const mmrEl=document.getElementById('rhMmr');if(mmrEl){mmrEl.textContent=this.mmr;mmrEl.style.color=t.color;}
+    const lp=getLP(this.mmr);
+    if(lp!==null){
+      const d=document.getElementById('rhLp');if(d)d.textContent=lp+' LP';
+      const f=document.getElementById('rhLpFill');if(f){f.style.width=lp+'%';f.style.background=t.color;}
+      const ll=document.getElementById('rhLpLeft');if(ll)ll.textContent=t.name+(dv?' '+dv:'');
+      const lr=document.getElementById('rhLpRight');if(lr)lr.textContent=lp+' / 100 LP';
+    } else {
+      const d=document.getElementById('rhLp');if(d)d.textContent='APEX';
+      const f=document.getElementById('rhLpFill');if(f){f.style.width='100%';f.style.background=t.color;}
+    }
+  },
+  _renderStats(){
+    const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+    set('rhWins',this.wins);set('rhLosses',this.losses);
+    const tot=this.wins+this.losses;
+    set('rhWr',tot?Math.round(this.wins/tot*100)+'%':'—');
+    const sel=document.getElementById('rhStreak');
+    if(sel){sel.textContent=(this.streak>0?'+':'')+this.streak;sel.style.color=this.streak>0?'#00ff88':this.streak<0?'#ff3355':'rgba(255,255,255,.5)';}
+  },
+  _renderTiers(){
+    const cur=getTier(this.mmr);
+    const chips=document.getElementById('rhTierChips');if(!chips)return;
+    chips.innerHTML=TIERS.map(t=>`
+      <div class="tier-chip${t.name===cur.name?' cur':''}" style="border-color:${t.name===cur.name?t.color:'rgba(255,255,255,.07)'};background:${t.name===cur.name?t.color+'0e':''}">
+        <div class="tc-icon">${t.icon}</div>
+        <div class="tc-name" style="color:${t.name===cur.name?t.color:'rgba(255,255,255,.3)'}">${t.name}</div>
+        <div class="tc-mmr">${t.mmrMin}+</div>
+      </div>`).join('');
+  },
+
+  // ── QUEUE ──
+  toggleQueue(){
+    if(this.searching){this._stopQueue();return;}
+    this.searching=true;this.qSec=0;
+    const btn=document.getElementById('findMatchBtn');
+    btn.textContent='⏹ ยกเลิก';btn.classList.add('searching');
+    this.qTimer=setInterval(()=>{
+      this.qSec++;
+      const m=String(Math.floor(this.qSec/60)).padStart(2,'0');
+      const s=String(this.qSec%60).padStart(2,'0');
+      const qs=document.getElementById('rhQueueStatus');if(qs)qs.textContent=`กำลังหาคู่แข่ง... ${m}:${s}`;
+      if(this.qSec>=(3+Math.floor(Math.random()*7))){clearInterval(this.qTimer);this._foundMatch();}
+    },1000);
+  },
+  _stopQueue(){
+    clearInterval(this.qTimer);this.searching=false;
+    const btn=document.getElementById('findMatchBtn');
+    if(btn){btn.textContent='⚔ หาคู่แข่ง';btn.classList.remove('searching');}
+    const qs=document.getElementById('rhQueueStatus');if(qs)qs.textContent='';
+  },
+  _foundMatch(){
+    this._stopQueue();
+    const qs=document.getElementById('rhQueueStatus');if(qs)qs.textContent='พบคู่แข่ง! กำลังโหลดด่าน...';
+    // Launch a ranked game — difficulty scales with MMR
+    const stageIdx=Math.min(9,Math.floor(this.mmr/300));
+    currentStageId=stageIdx;
+    isRankedMatch=true;
+    setTimeout(()=>{
+      if(qs)qs.textContent='';
+      launchStage();
+    },1200);
+  },
+
+  // ── PROCESS RESULT (called after game ends) ──
+  processResult(win,kills,waves,stageId){
+    const opp=this.leaderboard.filter(p=>!p.isMe)[Math.floor(Math.random()*48)];
+    const oppMmr=opp?opp.mmr:this.mmr+(Math.floor(Math.random()*200)-100);
+    const oppName=opp?opp.name:'Unknown';
+    const{delta,newMmr}=calcElo(this.mmr,oppMmr,win);
+    const oldTier=getTier(this.mmr).name;
+    this.mmr=newMmr;
+    if(win){this.wins++;this.streak=this.streak<0?1:this.streak+1;}
+    else{this.losses++;this.streak=this.streak>0?-1:this.streak-1;}
+    const newTier=getTier(this.mmr).name;
+    const rankChanged=oldTier!==newTier;
+    const modeLabels={solo:'Solo Ranked',duo:'Duo Ranked',team:'Team 4v4'};
+    this.history.unshift({win,delta,newMmr,oppName,oppMmr,kills,waves,mode:this.mode,ts:Date.now(),stageId});
+    if(this.history.length>50)this.history.pop();
+    this._syncMe();this._save();
+    // Show result overlay
+    const t=getTier(this.mmr);
+    document.getElementById('mrTitle').textContent=win?'VICTORY!':'DEFEAT';
+    document.getElementById('mrTitle').className='mmr-outcome-title '+(win?'win':'lose');
+    document.getElementById('mrMode').textContent=(modeLabels[this.mode]||'Ranked')+' · '+STAGES[stageId]?.name;
+    document.getElementById('mrDelta').textContent=(delta>=0?'+':'')+delta+' MMR';
+    document.getElementById('mrDelta').className='mmr-delta-big '+(delta>=0?'pos':'neg');
+    document.getElementById('mrDetails').innerHTML=`
+      <div class="mmr-detail-box"><div class="mmr-detail-val">${kills}</div><div class="mmr-detail-lbl">KILLS</div></div>
+      <div class="mmr-detail-box"><div class="mmr-detail-val">${waves}</div><div class="mmr-detail-lbl">WAVES</div></div>
+      <div class="mmr-detail-box"><div class="mmr-detail-val" style="color:${t.color}">${newMmr}</div><div class="mmr-detail-lbl">NEW MMR</div></div>
+      <div class="mmr-detail-box"><div class="mmr-detail-val" style="font-size:12px;color:rgba(255,255,255,.5)">${oppName}</div><div class="mmr-detail-lbl">${oppMmr} MMR</div></div>`;
+    const rc=document.getElementById('mrRankChange');
+    if(rankChanged){rc.textContent=win?`🎉 RANK UP! ${oldTier} → ${newTier}`:`⬇ RANK DOWN: ${oldTier} → ${newTier}`;rc.style.color=win?'#00ff88':'#ff3355';}
+    else{rc.textContent='';rc.style.color='';}
+    document.getElementById('mmrResult').classList.add('show');
+  },
+  closeResult(){
+    document.getElementById('mmrResult').classList.remove('show');
+    isRankedMatch=false;
+    goRankedHub();
+  },
+
+  // ── LEADERBOARD ──
+  setLbFilter(f,btn){
+    this.lbFilter=f;
+    document.querySelectorAll('.lb-filter-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    this.renderLb();
+  },
+  searchLb(v){this.lbSearch=v;this.renderLb();},
+  renderLb(){
+    let data=this.leaderboard.slice();
+    if(this.lbFilter!=='all')data=data.filter(p=>getTier(p.mmr).name===this.lbFilter);
+    if(this.lbSearch)data=data.filter(p=>p.name.toLowerCase().includes(this.lbSearch.toLowerCase()));
+    const body=document.getElementById('lbBody');if(!body)return;
+    if(!data.length){body.innerHTML='<div class="hist-empty">ไม่พบผู้เล่น</div>';return;}
+    body.innerHTML=data.slice(0,30).map(p=>{
+      const gi=this.leaderboard.findIndex(x=>x.id===p.id)+1;
+      const t=getTier(p.mmr);const dv=getDiv(p.mmr);
+      const wr=p.wins+p.losses>0?Math.round(p.wins/(p.wins+p.losses)*100):0;
+      const nc=gi===1?'g1':gi===2?'g2':gi===3?'g3':'';
+      const tr=p.trend==='up'?'<span class="trend-up">▲</span>':p.trend==='dn'?'<span class="trend-dn">▼</span>':'<span class="trend-eq">—</span>';
+      return`<div class="lb-row${p.isMe?' lb-me':''}">
+        <div class="lb-cell"><span class="lb-num ${nc}">${gi===1?'🥇':gi===2?'🥈':gi===3?'🥉':gi}</span></div>
+        <div class="lb-cell">
+          <div class="lb-avatar" style="background:${t.color}1a;color:${t.color}">${p.icon}</div>
+          <div><div class="lb-pname${p.isMe?' me':''}">${p.name}${p.isMe?' (คุณ)':''}</div>
+          <div style="font-size:9px;color:${t.color};font-family:Rajdhani;letter-spacing:1px">${t.name}${dv?' '+dv:''}</div></div>
+        </div>
+        <div class="lb-cell"><span class="lb-tier-txt" style="color:${t.color}">${t.icon} ${t.name}${dv?' '+dv:''}</span></div>
+        <div class="lb-cell"><span class="lb-mmr-val" style="color:${t.color}">${p.mmr}</span> ${tr}</div>
+        <div class="lb-cell lb-wl">${p.wins}W <span style="color:rgba(255,255,255,.28)">/${p.losses}L</span></div>
+        <div class="lb-cell lb-wr" style="color:${wr>=55?'#00ff88':wr<=40?'#ff3355':'rgba(255,255,255,.55)'}">${wr}%</div>
+      </div>`;
+    }).join('');
+  },
+
+  // ── HISTORY ──
+  renderHistory(){
+    const wrap=document.getElementById('histWrap');if(!wrap)return;
+    if(!this.history.length){wrap.innerHTML='<div class="hist-empty">ยังไม่มีประวัติ — เล่น Ranked เพื่อสร้างสถิติ</div>';return;}
+    const mL={solo:'Solo Ranked',duo:'Duo Ranked',team:'Team 4v4'};
+    wrap.innerHTML=this.history.map(h=>{
+      const ago=Math.floor((Date.now()-h.ts)/60000);
+      const aStr=ago<1?'เมื่อกี้':ago<60?ago+'นาทีที่แล้ว':Math.floor(ago/60)+'ชม.ที่แล้ว';
+      return`<div class="hist-item ${h.win?'win':'lose'}">
+        <div class="hist-outcome ${h.win?'win':'lose'}">${h.win?'WIN':'LOSE'}</div>
+        <div class="hist-main">
+          <div class="hist-mode-lbl">${mL[h.mode]||'Ranked'} · ${STAGES[h.stageId]?.name||''}</div>
+          <div class="hist-meta">vs ${h.oppName} (${h.oppMmr} MMR)</div>
+          <div class="hist-kw"><span>☠ ${h.kills} kills</span><span>🌊 Wave ${h.waves}</span></div>
+        </div>
+        <div class="hist-mmr-change">
+          <div class="hist-delta ${h.delta>=0?'pos':'neg'}">${h.delta>=0?'+':''}${h.delta} MMR</div>
+          <div class="hist-newmmr">${h.newMmr} MMR · ${aStr}</div>
+        </div>
+      </div>`;
+    }).join('');
+  },
+};
+
+// ── RANKED NAVIGATION ──
+function goRankedHub(){
+  hideAll();
+  document.getElementById('rankedHub').style.display='flex';
+  if(game){game.stop();game=null;}
+  document.getElementById('gameCanvas').style.display='none';
+  document.getElementById('hud').style.display='none';
+  ranked.renderAll();
+  const el=document.getElementById('rhGold');if(el)el.textContent=globalGold;
+}
+function setRhTab(tab,btn){
+  document.querySelectorAll('.rh-tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  ['ranked','leaderboard','history'].forEach(t=>{
+    const el=document.getElementById('rhtab-'+t);if(el)el.style.display=t===tab?'':'none';
+  });
+  if(tab==='leaderboard')ranked.renderLb();
+  if(tab==='history')ranked.renderHistory();
+}
+
+// ── HUD RANK BADGE (show during game) ──
+function renderHudRankBadge(){
+  // Already shown in hud-mid; update waveInfo with rank context
+}
+
+// ── STARS ──
+function initStars(){
+  const c=document.getElementById('starsCanvas');if(!c)return;
+  c.width=window.innerWidth;c.height=window.innerHeight;
+  const ctx=c.getContext('2d'),stars=[];
+  for(let i=0;i<200;i++)stars.push({x:Math.random()*c.width,y:Math.random()*c.height,r:.5+Math.random()*1.5,a:Math.random(),da:.002+Math.random()*.005});
+  (function anim(){
+    ctx.clearRect(0,0,c.width,c.height);
+    stars.forEach(s=>{s.a+=s.da;if(s.a>1||s.a<0)s.da=-s.da;ctx.globalAlpha=s.a;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill();});
+    ctx.globalAlpha=1;requestAnimationFrame(anim);
+  })();
+}
+
+// ── INIT ──
+window.addEventListener('load',()=>{
+  ranked.init();
+  setTimeout(()=>{
+    document.getElementById('loading').style.opacity='0';
+    setTimeout(()=>{document.getElementById('loading').style.display='none';document.getElementById('mainMenu').style.display='flex';initStars();},500);
+  },2000);
+});
+window.addEventListener('resize',()=>{if(game){game.canvas.width=window.innerWidth;game.canvas.height=window.innerHeight;game.W=game.canvas.width;game.H=game.canvas.height;}});
+</script>
+</body>
+</html>
